@@ -1,32 +1,32 @@
 /* EL Build Access: sign-up card, welcome notes. Brand orange #ff6600, ink #2b2b2b. */
 
-.elb-gate {
-	--elb-o: #ff6600;
-	--elb-ink: #2b2b2b;
-	--elb-mute: #6b7176;
-	--elb-line: #e4e4e4;
+.elba-gate {
+	--elba-o: #ff6600;
+	--elba-ink: #2b2b2b;
+	--elba-mute: #6b7176;
+	--elba-line: #e4e4e4;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 	gap: 0;
 	margin: 32px 0;
-	border: 1px solid var(--elb-line);
-	border-top: 4px solid var(--elb-o);
+	border: 1px solid var(--elba-line);
+	border-top: 4px solid var(--elba-o);
 	border-radius: 6px;
 	background: #fff;
 	box-shadow: 0 8px 28px rgba(0, 0, 0, .06);
-	color: var(--elb-ink);
+	color: var(--elba-ink);
 	text-align: left;
 	box-sizing: border-box;
 }
-.elb-gate *, .elb-gate *::before, .elb-gate *::after { box-sizing: border-box; }
+.elba-gate *, .elba-gate *::before, .elba-gate *::after { box-sizing: border-box; }
 
-.elb-gate-intro {
+.elba-gate-intro {
 	padding: 32px 32px 28px;
 	background: #2c3036;
 	color: #fff;
 	border-radius: 0 0 0 6px;
 }
-.elb-gate .elb-eyebrow {
+.elba-gate .elba-eyebrow {
 	display: flex;
 	align-items: center;
 	gap: 8px;
@@ -35,10 +35,10 @@
 	font-weight: 700;
 	letter-spacing: .14em;
 	text-transform: uppercase;
-	color: var(--elb-o);
+	color: var(--elba-o);
 }
-.elb-lock { width: 15px; height: 15px; fill: currentColor; flex: none; }
-.elb-gate .elb-title {
+.elba-lock { width: 15px; height: 15px; fill: currentColor; flex: none; }
+.elba-gate .elba-title {
 	margin: 0 0 12px;
 	font-size: 30px;
 	line-height: 1.15;
@@ -46,9 +46,9 @@
 	text-transform: none;
 	letter-spacing: 0;
 }
-.elb-gate .elb-lede { margin: 0 0 18px; font-size: 16px; line-height: 1.6; color: #d9dcdf; }
-.elb-gate .elb-gets { list-style: none; margin: 0; padding: 0; }
-.elb-gate .elb-gets li {
+.elba-gate .elba-lede { margin: 0 0 18px; font-size: 16px; line-height: 1.6; color: #d9dcdf; }
+.elba-gate .elba-gets { list-style: none; margin: 0; padding: 0; }
+.elba-gate .elba-gets li {
 	position: relative;
 	margin: 0 0 8px;
 	padding-left: 26px;
@@ -56,62 +56,62 @@
 	line-height: 1.45;
 	color: #fff;
 }
-.elb-gate .elb-gets li::before {
+.elba-gate .elba-gets li::before {
 	content: "";
 	position: absolute;
 	left: 2px;
 	top: 4px;
 	width: 12px;
 	height: 7px;
-	border-left: 2.5px solid var(--elb-o);
-	border-bottom: 2.5px solid var(--elb-o);
+	border-left: 2.5px solid var(--elba-o);
+	border-bottom: 2.5px solid var(--elba-o);
 	transform: rotate(-45deg);
 }
 
-.elb-forms { padding: 26px 32px 28px; }
-.elb-tab-radio { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
-.elb-tabs { display: flex; gap: 4px; margin: 0 0 18px; border-bottom: 1px solid var(--elb-line); }
-.elb-tab {
+.elba-forms { padding: 26px 32px 28px; }
+.elba-tab-radio { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
+.elba-tabs { display: flex; gap: 4px; margin: 0 0 18px; border-bottom: 1px solid var(--elba-line); }
+.elba-tab {
 	margin: 0 0 -1px;
 	padding: 8px 14px 10px;
 	font-size: 15px;
 	font-weight: 600;
-	color: var(--elb-mute);
+	color: var(--elba-mute);
 	border-bottom: 3px solid transparent;
 	cursor: pointer;
 	user-select: none;
 }
-.elb-tab:hover { color: var(--elb-ink); }
-.elb-r-join:checked ~ .elb-tabs .elb-tab-join,
-.elb-r-login:checked ~ .elb-tabs .elb-tab-login { color: var(--elb-ink); border-bottom-color: var(--elb-o); }
-.elb-r-join:focus-visible ~ .elb-tabs .elb-tab-join,
-.elb-r-login:focus-visible ~ .elb-tabs .elb-tab-login { outline: 2px solid var(--elb-o); outline-offset: 2px; }
+.elba-tab:hover { color: var(--elba-ink); }
+.elba-r-join:checked ~ .elba-tabs .elba-tab-join,
+.elba-r-login:checked ~ .elba-tabs .elba-tab-login { color: var(--elba-ink); border-bottom-color: var(--elba-o); }
+.elba-r-join:focus-visible ~ .elba-tabs .elba-tab-join,
+.elba-r-login:focus-visible ~ .elba-tabs .elba-tab-login { outline: 2px solid var(--elba-o); outline-offset: 2px; }
 
-.elb-form-login { display: none; }
-.elb-r-login:checked ~ .elb-form-join { display: none; }
-.elb-r-login:checked ~ .elb-form-login { display: block; }
+.elba-form-login { display: none; }
+.elba-r-login:checked ~ .elba-form-join { display: none; }
+.elba-r-login:checked ~ .elba-form-login { display: block; }
 
-.elb-gate .elb-field { display: block; margin: 0 0 14px; }
-.elb-gate .elb-field > span { display: block; margin: 0 0 5px; font-size: 14px; font-weight: 600; color: var(--elb-ink); }
-.elb-gate .elb-field em { font-style: normal; font-weight: 400; color: var(--elb-mute); }
-.elb-gate input[type="text"],
-.elb-gate input[type="email"],
-.elb-gate input[type="password"] {
+.elba-gate .elba-field { display: block; margin: 0 0 14px; }
+.elba-gate .elba-field > span { display: block; margin: 0 0 5px; font-size: 14px; font-weight: 600; color: var(--elba-ink); }
+.elba-gate .elba-field em { font-style: normal; font-weight: 400; color: var(--elba-mute); }
+.elba-gate input[type="text"],
+.elba-gate input[type="email"],
+.elba-gate input[type="password"] {
 	display: block;
 	width: 100%;
 	height: 44px;
 	margin: 0;
 	padding: 0 12px;
 	font-size: 16px;
-	color: var(--elb-ink);
+	color: var(--elba-ink);
 	background: #fff;
 	border: 1px solid #c9cdd1;
 	border-radius: 4px;
 	box-shadow: none;
 }
-.elb-gate input:focus { border-color: var(--elb-o); outline: 2px solid rgba(255, 102, 0, .25); outline-offset: 0; }
-.elb-gate .elb-check { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; font-size: 14px; color: var(--elb-ink); }
-.elb-gate .elb-btn {
+.elba-gate input:focus { border-color: var(--elba-o); outline: 2px solid rgba(255, 102, 0, .25); outline-offset: 0; }
+.elba-gate .elba-check { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; font-size: 14px; color: var(--elba-ink); }
+.elba-gate .elba-btn {
 	display: block;
 	width: 100%;
 	height: 48px;
@@ -121,31 +121,31 @@
 	font-weight: 700;
 	letter-spacing: .02em;
 	color: #fff;
-	background: var(--elb-o);
+	background: var(--elba-o);
 	border: 0;
 	border-radius: 4px;
 	cursor: pointer;
 }
-.elb-gate .elb-btn:hover, .elb-gate .elb-btn:focus-visible { background: #e25a00; }
-.elb-gate .elb-fine { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--elb-mute); }
-.elb-gate .elb-fine a { color: var(--elb-o); }
-.elb-gate .elb-msg {
+.elba-gate .elba-btn:hover, .elba-gate .elba-btn:focus-visible { background: #e25a00; }
+.elba-gate .elba-fine { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--elba-mute); }
+.elba-gate .elba-fine a { color: var(--elba-o); }
+.elba-gate .elba-msg {
 	margin: 0 0 16px;
 	padding: 10px 12px;
 	font-size: 14px;
 	line-height: 1.45;
 	color: #8a2a00;
 	background: #fff3ec;
-	border-left: 3px solid var(--elb-o);
+	border-left: 3px solid var(--elba-o);
 	border-radius: 3px;
 }
-.elb-hp { position: absolute !important; left: -9999px !important; width: 1px; height: 1px; overflow: hidden; }
+.elba-hp { position: absolute !important; left: -9999px !important; width: 1px; height: 1px; overflow: hidden; }
 
 /* Teaser on a locked module */
-.elb-teaser .elb-preview { margin-bottom: 0; }
+.elba-teaser .elba-preview { margin-bottom: 0; }
 
 /* Notes for members */
-.elb-hello {
+.elba-hello {
 	margin: 0 0 20px;
 	padding: 12px 16px;
 	font-size: 15px;
@@ -154,7 +154,7 @@
 	border-left: 4px solid #ff6600;
 	border-radius: 3px;
 }
-.elb-welcome {
+.elba-welcome {
 	margin: 24px 0;
 	padding: 18px 22px;
 	border: 1px solid #e4e4e4;
@@ -162,23 +162,23 @@
 	border-radius: 4px;
 	background: #fff;
 }
-.elb-welcome .elb-eyebrow { margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #ff6600; }
-.elb-welcome .elb-welcome-line { margin: 0; font-size: 17px; color: #2b2b2b; }
-.elb-welcome .elb-fine { margin: 6px 0 0; font-size: 13px; }
-.elb-welcome .elb-fine a { color: #ff6600; }
+.elba-welcome .elba-eyebrow { margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #ff6600; }
+.elba-welcome .elba-welcome-line { margin: 0; font-size: 17px; color: #2b2b2b; }
+.elba-welcome .elba-fine { margin: 6px 0 0; font-size: 13px; }
+.elba-welcome .elba-fine a { color: #ff6600; }
 
 @media (max-width: 760px) {
-	.elb-gate { grid-template-columns: minmax(0, 1fr); }
-	.elb-gate-intro { border-radius: 0; padding: 24px 20px 20px; }
-	.elb-forms { padding: 20px 20px 24px; }
-	.elb-gate .elb-title { font-size: 26px; }
+	.elba-gate { grid-template-columns: minmax(0, 1fr); }
+	.elba-gate-intro { border-radius: 0; padding: 24px 20px 20px; }
+	.elba-forms { padding: 20px 20px 24px; }
+	.elba-gate .elba-title { font-size: 26px; }
 }
 
 /* The module kit sets heading and text colours with !important; hold ours inside the card. */
-.elb-gate .elb-title { color: #fff !important; }
-.elb-gate .elb-lede { color: #d9dcdf !important; }
-.elb-gate .elb-gets li { color: #fff !important; }
-.elb-gate .elb-eyebrow { color: #ff6600 !important; }
-.elb-gate .elb-field > span, .elb-gate .elb-check { color: #2b2b2b !important; }
-.elb-gate .elb-fine { color: #6b7176 !important; }
-.elb-gate .elb-msg { color: #8a2a00 !important; }
+.elba-gate .elba-title { color: #fff !important; }
+.elba-gate .elba-lede { color: #d9dcdf !important; }
+.elba-gate .elba-gets li { color: #fff !important; }
+.elba-gate .elba-eyebrow { color: #ff6600 !important; }
+.elba-gate .elba-field > span, .elba-gate .elba-check { color: #2b2b2b !important; }
+.elba-gate .elba-fine { color: #6b7176 !important; }
+.elba-gate .elba-msg { color: #8a2a00 !important; }

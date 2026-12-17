@@ -111,9 +111,9 @@ add_action( 'wp_enqueue_scripts', function () {
 /** Body classes so the theme or page CSS can react to membership. */
 add_filter( 'body_class', function ( $classes ) {
 	if ( is_singular( 'page' ) && elb_is_build_page() ) {
-		$classes[] = elb_has_access() ? 'elb-member' : 'elb-guest';
+		$classes[] = elb_has_access() ? 'elba-member' : 'elba-guest';
 		if ( elb_is_gated( get_queried_object_id() ) ) {
-			$classes[] = 'elb-gated';
+			$classes[] = 'elba-gated';
 		}
 	}
 	return $classes;

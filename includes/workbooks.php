@@ -79,7 +79,7 @@ add_action( 'template_redirect', function () {
 	}
 
 	if ( elb_is_gated( $page ) && ! elb_has_access() ) {
-		wp_safe_redirect( get_permalink( $page ) . '#elb-join', 302 );
+		wp_safe_redirect( get_permalink( $page ) . '#elba-join', 302 );
 		exit;
 	}
 

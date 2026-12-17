@@ -49,7 +49,7 @@ function elb_teaser_content( $content, $post ) {
 function elb_teaser_html( $html, $post ) {
 	$prev = libxml_use_internal_errors( true );
 	$doc  = new DOMDocument();
-	$doc->loadHTML( '<?xml encoding="utf-8"?><div id="elb-root">' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD );
+	$doc->loadHTML( '<?xml encoding="utf-8"?><div id="elba-root">' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD );
 	libxml_clear_errors();
 	libxml_use_internal_errors( $prev );
 
@@ -72,12 +72,12 @@ function elb_teaser_html( $html, $post ) {
 	}
 	$take = $xp->query( $cls( 'elt-take' ), $root )->item( 0 );
 	if ( $take ) {
-		$out .= '<section class="elt-step elb-preview"><p class="elt-eyebrow">Preview</p>' . $doc->saveHTML( $take ) . '</section>';
+		$out .= '<section class="elt-step elba-preview"><p class="elt-eyebrow">Preview</p>' . $doc->saveHTML( $take ) . '</section>';
 	}
 	$out .= elb_gate_card( $post );
 
 	$class = $root->getAttribute( 'class' );
-	return '<div id="elt" class="' . esc_attr( $class ? $class : 'elt' ) . ' elb-teaser">' . $out . '</div>';
+	return '<div id="elt" class="' . esc_attr( $class ? $class : 'elt' ) . ' elba-teaser">' . $out . '</div>';
 }
 
 /**
@@ -106,62 +106,62 @@ function elb_gate_card( $post = null, $context = 'module' ) {
 
 	ob_start();
 	?>
-	<div class="elb-gate" id="elb-join">
-		<div class="elb-gate-intro">
-			<p class="elb-eyebrow"><svg class="elb-lock" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 10V7a5 5 0 0 1 10 0v3h1.5A1.5 1.5 0 0 1 20 11.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20.5v-9A1.5 1.5 0 0 1 5.5 10H7zm2 0h6V7a3 3 0 0 0-6 0v3z"/></svg><?php echo esc_html( $eyebrow ); ?></p>
-			<h2 class="elb-title"><?php echo esc_html( $title ); ?></h2>
-			<p class="elb-lede"><?php echo esc_html( $lede ); ?></p>
-			<ul class="elb-gets">
+	<div class="elba-gate" id="elba-join">
+		<div class="elba-gate-intro">
+			<p class="elba-eyebrow"><svg class="elba-lock" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 10V7a5 5 0 0 1 10 0v3h1.5A1.5 1.5 0 0 1 20 11.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20.5v-9A1.5 1.5 0 0 1 5.5 10H7zm2 0h6V7a3 3 0 0 0-6 0v3z"/></svg><?php echo esc_html( $eyebrow ); ?></p>
+			<h2 class="elba-title"><?php echo esc_html( $title ); ?></h2>
+			<p class="elba-lede"><?php echo esc_html( $lede ); ?></p>
+			<ul class="elba-gets">
 				<li>All 17 constants, from Optimism to Mission</li>
 				<li>Printable workbooks for your desk</li>
 				<li>Free, no card, takes 30 seconds</li>
 			</ul>
 		</div>
 
-		<div class="elb-forms">
-			<input class="elb-tab-radio elb-r-join" type="radio" name="<?php echo esc_attr( $uid ); ?>" id="<?php echo esc_attr( $uid ); ?>-join" <?php checked( 'join', $tab ); ?>>
-			<input class="elb-tab-radio elb-r-login" type="radio" name="<?php echo esc_attr( $uid ); ?>" id="<?php echo esc_attr( $uid ); ?>-login" <?php checked( 'login', $tab ); ?>>
-			<div class="elb-tabs" role="presentation">
-				<label for="<?php echo esc_attr( $uid ); ?>-join" class="elb-tab elb-tab-join">Create account</label>
-				<label for="<?php echo esc_attr( $uid ); ?>-login" class="elb-tab elb-tab-login">Log in</label>
+		<div class="elba-forms">
+			<input class="elba-tab-radio elba-r-join" type="radio" name="<?php echo esc_attr( $uid ); ?>" id="<?php echo esc_attr( $uid ); ?>-join" <?php checked( 'join', $tab ); ?>>
+			<input class="elba-tab-radio elba-r-login" type="radio" name="<?php echo esc_attr( $uid ); ?>" id="<?php echo esc_attr( $uid ); ?>-login" <?php checked( 'login', $tab ); ?>>
+			<div class="elba-tabs" role="presentation">
+				<label for="<?php echo esc_attr( $uid ); ?>-join" class="elba-tab elba-tab-join">Create account</label>
+				<label for="<?php echo esc_attr( $uid ); ?>-login" class="elba-tab elba-tab-login">Log in</label>
 			</div>
 
 			<?php if ( $state['error'] ) : ?>
-				<p class="elb-msg" role="alert"><?php echo esc_html( $state['error'] ); ?></p>
+				<p class="elba-msg" role="alert"><?php echo esc_html( $state['error'] ); ?></p>
 			<?php endif; ?>
 
-			<form class="elb-form elb-form-join" method="post" action="<?php echo esc_url( $return ); ?>#elb-join" novalidate>
+			<form class="elba-form elba-form-join" method="post" action="<?php echo esc_url( $return ); ?>#elba-join" novalidate>
 				<input type="hidden" name="elb_action" value="signup">
 				<input type="hidden" name="elb_return" value="<?php echo esc_url( $return ); ?>">
 				<input type="hidden" name="elb_t" value="<?php echo esc_attr( time() ); ?>">
-				<div class="elb-hp" aria-hidden="true">
+				<div class="elba-hp" aria-hidden="true">
 					<label>Leave this empty <input type="text" name="elb_website" tabindex="-1" autocomplete="off"></label>
 				</div>
-				<label class="elb-field"><span>First name</span>
+				<label class="elba-field"><span>First name</span>
 					<input type="text" name="elb_name" required maxlength="60" autocomplete="given-name" value="<?php echo esc_attr( 'join' === $tab ? $state['name'] : '' ); ?>">
 				</label>
-				<label class="elb-field"><span>Email</span>
+				<label class="elba-field"><span>Email</span>
 					<input type="email" name="elb_email" required maxlength="100" autocomplete="email" value="<?php echo esc_attr( 'join' === $tab ? $state['email'] : '' ); ?>">
 				</label>
-				<label class="elb-field"><span>Password <em>8 characters or more</em></span>
+				<label class="elba-field"><span>Password <em>8 characters or more</em></span>
 					<input type="password" name="elb_pass" required minlength="8" maxlength="200" autocomplete="new-password">
 				</label>
-				<button type="submit" class="elb-btn">Create free account</button>
-				<p class="elb-fine">Your email is used only for your account and sign-in.</p>
+				<button type="submit" class="elba-btn">Create free account</button>
+				<p class="elba-fine">Your email is used only for your account and sign-in.</p>
 			</form>
 
-			<form class="elb-form elb-form-login" method="post" action="<?php echo esc_url( $return ); ?>#elb-join" novalidate>
+			<form class="elba-form elba-form-login" method="post" action="<?php echo esc_url( $return ); ?>#elba-join" novalidate>
 				<input type="hidden" name="elb_action" value="login">
 				<input type="hidden" name="elb_return" value="<?php echo esc_url( $return ); ?>">
-				<label class="elb-field"><span>Email</span>
+				<label class="elba-field"><span>Email</span>
 					<input type="email" name="elb_email" required maxlength="100" autocomplete="username" value="<?php echo esc_attr( 'login' === $tab ? $state['email'] : '' ); ?>">
 				</label>
-				<label class="elb-field"><span>Password</span>
+				<label class="elba-field"><span>Password</span>
 					<input type="password" name="elb_pass" required maxlength="200" autocomplete="current-password">
 				</label>
-				<label class="elb-check"><input type="checkbox" name="elb_remember" value="1" checked> Keep me logged in</label>
-				<button type="submit" class="elb-btn">Log in</button>
-				<p class="elb-fine"><a href="<?php echo esc_url( $lost_url ); ?>">Forgot your password?</a></p>
+				<label class="elba-check"><input type="checkbox" name="elb_remember" value="1" checked> Keep me logged in</label>
+				<button type="submit" class="elba-btn">Log in</button>
+				<p class="elba-fine"><a href="<?php echo esc_url( $lost_url ); ?>">Forgot your password?</a></p>
 			</form>
 		</div>
 	</div>
@@ -181,10 +181,10 @@ add_shortcode( 'el_build_account', function () {
 	$name = $user->first_name ? $user->first_name : $user->display_name;
 	ob_start();
 	?>
-	<div class="elb-welcome">
-		<p class="elb-eyebrow">Your account</p>
-		<p class="elb-welcome-line">Welcome back, <?php echo esc_html( $name ); ?>. All 17 modules are open to you.</p>
-		<p class="elb-fine"><a href="<?php echo esc_url( wp_logout_url( elb_build_url() ) ); ?>">Log out</a></p>
+	<div class="elba-welcome">
+		<p class="elba-eyebrow">Your account</p>
+		<p class="elba-welcome-line">Welcome back, <?php echo esc_html( $name ); ?>. All 17 modules are open to you.</p>
+		<p class="elba-fine"><a href="<?php echo esc_url( wp_logout_url( elb_build_url() ) ); ?>">Log out</a></p>
 	</div>
 	<?php
 	return trim( preg_replace( '/>\s+</', '><', ob_get_clean() ) );
