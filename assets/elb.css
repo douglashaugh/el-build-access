@@ -173,3 +173,12 @@
 	.elb-forms { padding: 20px 20px 24px; }
 	.elb-gate .elb-title { font-size: 26px; }
 }
+
+/* The module kit sets heading and text colours with !important; hold ours inside the card. */
+.elb-gate .elb-title { color: #fff !important; }
+.elb-gate .elb-lede { color: #d9dcdf !important; }
+.elb-gate .elb-gets li { color: #fff !important; }
+.elb-gate .elb-eyebrow { color: #ff6600 !important; }
+.elb-gate .elb-field > span, .elb-gate .elb-check { color: #2b2b2b !important; }
+.elb-gate .elb-fine { color: #6b7176 !important; }
+.elb-gate .elb-msg { color: #8a2a00 !important; }
