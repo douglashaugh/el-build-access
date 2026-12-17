@@ -1,0 +1,60 @@
+# Claude Code local settings
+.claude/
+
+# WordPress build artifacts
+*.pot.bak
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Node (if build tools are added later)
+node_modules/
+
+# Local planning / research / scope docs — kept local, not shipped in the plugin
+# (swept into the repo by an 'add -A' in v0.29.1; untracked 2026-07-03)
+Assessment-of-Current-Freight-Capabilities-and-Resources.md
+CLAUDE-CODE-TASK-admin-category-sections.md
+EIA-Refinery-Data-Import-Prerequisite.md
+Refinery-Connections-Research-Spec.md
+Refinery-Research-Prompt-Template.md
+TCN-Terminal-Connections-and-Supply-Spec.md
+TCN-Terminal-Data-Import-Prerequisite.md
+TCN-Terminal-Research-Prompt-Template.md
+TOE-Class-Shortcode-Map.md
+TOE_DASHBOARD_V3.2_SCOPE.md
+TOE_DASHBOARD_V3.4_SCOPE.md
+TOE_DASHBOARD_V3.5_SCOPE.md
+TOE_ENERGY_CHARTS_BUILD.md
+US_SPOT_MARKETS_MASTER_DATA.md
+batch1_padd3_mega_refineries.json
+tools/backbone-terminals.tsv
+
+# Tariff source PDFs (public FERC filings) — local reference for transcription, not shipped
+tools/tariff-pdfs/
+
+__pycache__/
+
+# PHMSA raw annual-report downloads (public; ~66 MB). The summary is assets/data/phmsa-hl-operators.json.
+tools/Phmsa data files/
+tools/Pipeline Operators - OpIDs.xlsx
+tools/NPMS_External_Pipeline_Attribute_Data_Dictionary*.xlsx
+tools/~$*
+
+# J / EquusNox cost-to-serve package: private test case and design template (Doug, 2026-10-07). Never commit or publish.
+tools/Cost To Serve/
+
+# US Bank Voyager fleet-card purchase feed: private, transaction-level (Doug, 2026-10-09). Never commit or publish.
+tools/RetailData/
+
+# TideBuilder example spec package: another client's project, reference only (Doug, 2026-10-09). Never commit.
+tools/TideBuilder_Specs/ExampleSpec/
+
+# Research lives in its own private repository, cloned into docs/research/ (Doug, 2026-10-11):
+# https://github.com/douglashaugh/Thinking-On-Energy-Research
+# Everything in this repository is served from the plugin folder on the public site, so research never ships here.
+docs/research/

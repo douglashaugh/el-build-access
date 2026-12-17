@@ -1,0 +1,175 @@
+/* EL Build Access: sign-up card, welcome notes. Brand orange #ff6600, ink #2b2b2b. */
+
+.elb-gate {
+	--elb-o: #ff6600;
+	--elb-ink: #2b2b2b;
+	--elb-mute: #6b7176;
+	--elb-line: #e4e4e4;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: 0;
+	margin: 32px 0;
+	border: 1px solid var(--elb-line);
+	border-top: 4px solid var(--elb-o);
+	border-radius: 6px;
+	background: #fff;
+	box-shadow: 0 8px 28px rgba(0, 0, 0, .06);
+	color: var(--elb-ink);
+	text-align: left;
+	box-sizing: border-box;
+}
+.elb-gate *, .elb-gate *::before, .elb-gate *::after { box-sizing: border-box; }
+
+.elb-gate-intro {
+	padding: 32px 32px 28px;
+	background: #2c3036;
+	color: #fff;
+	border-radius: 0 0 0 6px;
+}
+.elb-gate .elb-eyebrow {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 10px;
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: .14em;
+	text-transform: uppercase;
+	color: var(--elb-o);
+}
+.elb-lock { width: 15px; height: 15px; fill: currentColor; flex: none; }
+.elb-gate .elb-title {
+	margin: 0 0 12px;
+	font-size: 30px;
+	line-height: 1.15;
+	color: #fff;
+	text-transform: none;
+	letter-spacing: 0;
+}
+.elb-gate .elb-lede { margin: 0 0 18px; font-size: 16px; line-height: 1.6; color: #d9dcdf; }
+.elb-gate .elb-gets { list-style: none; margin: 0; padding: 0; }
+.elb-gate .elb-gets li {
+	position: relative;
+	margin: 0 0 8px;
+	padding-left: 26px;
+	font-size: 15px;
+	line-height: 1.45;
+	color: #fff;
+}
+.elb-gate .elb-gets li::before {
+	content: "";
+	position: absolute;
+	left: 2px;
+	top: 4px;
+	width: 12px;
+	height: 7px;
+	border-left: 2.5px solid var(--elb-o);
+	border-bottom: 2.5px solid var(--elb-o);
+	transform: rotate(-45deg);
+}
+
+.elb-forms { padding: 26px 32px 28px; }
+.elb-tab-radio { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
+.elb-tabs { display: flex; gap: 4px; margin: 0 0 18px; border-bottom: 1px solid var(--elb-line); }
+.elb-tab {
+	margin: 0 0 -1px;
+	padding: 8px 14px 10px;
+	font-size: 15px;
+	font-weight: 600;
+	color: var(--elb-mute);
+	border-bottom: 3px solid transparent;
+	cursor: pointer;
+	user-select: none;
+}
+.elb-tab:hover { color: var(--elb-ink); }
+.elb-r-join:checked ~ .elb-tabs .elb-tab-join,
+.elb-r-login:checked ~ .elb-tabs .elb-tab-login { color: var(--elb-ink); border-bottom-color: var(--elb-o); }
+.elb-r-join:focus-visible ~ .elb-tabs .elb-tab-join,
+.elb-r-login:focus-visible ~ .elb-tabs .elb-tab-login { outline: 2px solid var(--elb-o); outline-offset: 2px; }
+
+.elb-form-login { display: none; }
+.elb-r-login:checked ~ .elb-form-join { display: none; }
+.elb-r-login:checked ~ .elb-form-login { display: block; }
+
+.elb-gate .elb-field { display: block; margin: 0 0 14px; }
+.elb-gate .elb-field > span { display: block; margin: 0 0 5px; font-size: 14px; font-weight: 600; color: var(--elb-ink); }
+.elb-gate .elb-field em { font-style: normal; font-weight: 400; color: var(--elb-mute); }
+.elb-gate input[type="text"],
+.elb-gate input[type="email"],
+.elb-gate input[type="password"] {
+	display: block;
+	width: 100%;
+	height: 44px;
+	margin: 0;
+	padding: 0 12px;
+	font-size: 16px;
+	color: var(--elb-ink);
+	background: #fff;
+	border: 1px solid #c9cdd1;
+	border-radius: 4px;
+	box-shadow: none;
+}
+.elb-gate input:focus { border-color: var(--elb-o); outline: 2px solid rgba(255, 102, 0, .25); outline-offset: 0; }
+.elb-gate .elb-check { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; font-size: 14px; color: var(--elb-ink); }
+.elb-gate .elb-btn {
+	display: block;
+	width: 100%;
+	height: 48px;
+	margin: 4px 0 0;
+	padding: 0 18px;
+	font-size: 16px;
+	font-weight: 700;
+	letter-spacing: .02em;
+	color: #fff;
+	background: var(--elb-o);
+	border: 0;
+	border-radius: 4px;
+	cursor: pointer;
+}
+.elb-gate .elb-btn:hover, .elb-gate .elb-btn:focus-visible { background: #e25a00; }
+.elb-gate .elb-fine { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--elb-mute); }
+.elb-gate .elb-fine a { color: var(--elb-o); }
+.elb-gate .elb-msg {
+	margin: 0 0 16px;
+	padding: 10px 12px;
+	font-size: 14px;
+	line-height: 1.45;
+	color: #8a2a00;
+	background: #fff3ec;
+	border-left: 3px solid var(--elb-o);
+	border-radius: 3px;
+}
+.elb-hp { position: absolute !important; left: -9999px !important; width: 1px; height: 1px; overflow: hidden; }
+
+/* Teaser on a locked module */
+.elb-teaser .elb-preview { margin-bottom: 0; }
+
+/* Notes for members */
+.elb-hello {
+	margin: 0 0 20px;
+	padding: 12px 16px;
+	font-size: 15px;
+	color: #2b2b2b;
+	background: #fff3ec;
+	border-left: 4px solid #ff6600;
+	border-radius: 3px;
+}
+.elb-welcome {
+	margin: 24px 0;
+	padding: 18px 22px;
+	border: 1px solid #e4e4e4;
+	border-left: 4px solid #ff6600;
+	border-radius: 4px;
+	background: #fff;
+}
+.elb-welcome .elb-eyebrow { margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #ff6600; }
+.elb-welcome .elb-welcome-line { margin: 0; font-size: 17px; color: #2b2b2b; }
+.elb-welcome .elb-fine { margin: 6px 0 0; font-size: 13px; }
+.elb-welcome .elb-fine a { color: #ff6600; }
+
+@media (max-width: 760px) {
+	.elb-gate { grid-template-columns: minmax(0, 1fr); }
+	.elb-gate-intro { border-radius: 0; padding: 24px 20px 20px; }
+	.elb-forms { padding: 20px 20px 24px; }
+	.elb-gate .elb-title { font-size: 26px; }
+}

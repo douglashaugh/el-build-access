@@ -1,0 +1,108 @@
+<?php
+/**
+ * Settings → Build Access: open modules, admin email on sign-up, workbook protection.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+add_action( 'admin_menu', function () {
+	add_options_page( 'Build Access', 'Build Access', 'manage_options', 'el-build-access', 'elb_admin_page' );
+} );
+
+add_action( 'admin_post_elb_save', function () {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( 'Not allowed.' );
+	}
+	check_admin_referer( 'elb_save' );
+	$open = isset( $_POST['open_slugs'] ) ? array_map( 'sanitize_title', (array) wp_unslash( $_POST['open_slugs'] ) ) : array();
+	$s    = get_option( 'elb_settings', array() );
+	$s    = is_array( $s ) ? $s : array();
+	$s['open_slugs']   = array_values( array_filter( $open ) );
+	$s['notify_admin'] = ! empty( $_POST['notify_admin'] );
+	update_option( 'elb_settings', $s );
+	wp_safe_redirect( admin_url( 'options-general.php?page=el-build-access&saved=1' ) );
+	exit;
+} );
+
+add_action( 'admin_post_elb_workbooks', function () {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( 'Not allowed.' );
+	}
+	check_admin_referer( 'elb_workbooks' );
+	$log = elb_protect_workbooks( ! empty( $_POST['protect'] ) );
+	set_transient( 'elb_wb_log', $log, 300 );
+	wp_safe_redirect( admin_url( 'options-general.php?page=el-build-access&wb=1' ) );
+	exit;
+} );
+
+function elb_admin_page() {
+	$s       = elb_settings();
+	$parent  = elb_parent_id();
+	$modules = $parent ? get_pages(
+		array(
+			'parent'      => $parent,
+			'sort_column' => 'menu_order,post_title',
+			'post_status' => 'publish,draft,private,pending,future',
+		)
+	) : array();
+	$members = new WP_User_Query(
+		array(
+			'meta_key'    => 'elb_member_since',
+			'count_total' => true,
+			'number'      => 1,
+			'fields'      => 'ID',
+		)
+	);
+	$log = get_transient( 'elb_wb_log' );
+	delete_transient( 'elb_wb_log' );
+	?>
+	<div class="wrap">
+		<h1>Build Access</h1>
+		<?php if ( ! empty( $_GET['saved'] ) ) : ?>
+			<div class="notice notice-success"><p>Saved.</p></div>
+		<?php endif; ?>
+		<?php if ( $log ) : ?>
+			<div class="notice notice-info"><p><?php echo implode( '<br>', array_map( 'esc_html', $log ) ); ?></p></div>
+		<?php endif; ?>
+
+		<p>
+			Build page: <?php echo $parent ? '<a href="' . esc_url( get_permalink( $parent ) ) . '">' . esc_html( get_the_title( $parent ) ) . '</a>' : '<strong>not found</strong> (no page at /' . esc_html( $s['parent_slug'] ) . '/)'; ?>
+			&nbsp;·&nbsp; Members who signed up through Build: <strong><?php echo (int) $members->get_total(); ?></strong>
+			(<a href="<?php echo esc_url( admin_url( 'users.php?role=subscriber' ) ); ?>">see subscribers</a>)
+		</p>
+
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<input type="hidden" name="action" value="elb_save">
+			<?php wp_nonce_field( 'elb_save' ); ?>
+			<h2>Open modules</h2>
+			<p>Ticked modules are open to everyone. The rest show a preview and the sign-up card to visitors who are not logged in.</p>
+			<?php foreach ( $modules as $m ) : ?>
+				<label style="display:block;margin:2px 0">
+					<input type="checkbox" name="open_slugs[]" value="<?php echo esc_attr( $m->post_name ); ?>" <?php checked( in_array( $m->post_name, (array) $s['open_slugs'], true ) ); ?>>
+					<?php echo esc_html( get_the_title( $m ) ); ?> <code>/<?php echo esc_html( $m->post_name ); ?>/</code>
+					<?php echo 'publish' !== $m->post_status ? ' <em>(' . esc_html( $m->post_status ) . ')</em>' : ''; ?>
+				</label>
+			<?php endforeach; ?>
+			<h2>Emails</h2>
+			<label><input type="checkbox" name="notify_admin" value="1" <?php checked( $s['notify_admin'] ); ?>> Email the site admin when someone creates an account</label>
+			<?php submit_button( 'Save' ); ?>
+		</form>
+
+		<h2>Workbook files</h2>
+		<p>Workbooks download through <code><?php echo esc_html( home_url( '/build-workbook/&lt;module&gt;/' ) ); ?></code>, which asks for an account on locked modules.
+			Protecting moves the PDFs of locked modules out of their public upload URLs into a private folder. Open modules stay public.
+			After protecting, clear the site cache (GoDaddy and Cloudflare) so cached copies of the old URLs stop being served.</p>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-right:8px">
+			<input type="hidden" name="action" value="elb_workbooks">
+			<input type="hidden" name="protect" value="1">
+			<?php wp_nonce_field( 'elb_workbooks' ); ?>
+			<?php submit_button( 'Protect locked workbooks', 'primary', 'submit', false ); ?>
+		</form>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block">
+			<input type="hidden" name="action" value="elb_workbooks">
+			<?php wp_nonce_field( 'elb_workbooks' ); ?>
+			<?php submit_button( 'Undo: make them public again', 'secondary', 'submit', false ); ?>
+		</form>
+	</div>
+	<?php
+}

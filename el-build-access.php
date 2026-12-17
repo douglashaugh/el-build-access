@@ -1,0 +1,40 @@
+<?php
+/**
+ * Plugin Name:       EL Build Access
+ * Description:       Free member access for the Build curriculum on engineering-leadership.com: sign-up and log-in forms, instant accounts, module gating with a public teaser, and protected workbook downloads.
+ * Version:           0.1.0
+ * Requires at least: 6.4
+ * Requires PHP:      8.0
+ * Author:            Engineering Leadership
+ * License:           GPL-2.0-or-later
+ * Text Domain:       el-build-access
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+define( 'ELB_VERSION', '0.1.0' ); // keep in sync with the header above
+define( 'ELB_FILE', __FILE__ );
+define( 'ELB_DIR', plugin_dir_path( __FILE__ ) );
+define( 'ELB_URL', plugin_dir_url( __FILE__ ) );
+
+require_once ELB_DIR . 'includes/core.php';
+require_once ELB_DIR . 'includes/gate.php';
+require_once ELB_DIR . 'includes/forms.php';
+require_once ELB_DIR . 'includes/workbooks.php';
+require_once ELB_DIR . 'includes/members.php';
+require_once ELB_DIR . 'includes/admin.php';
+
+register_activation_hook( __FILE__, 'elb_activate' );
+register_deactivation_hook( __FILE__, 'flush_rewrite_rules' );
+
+// ── GitHub auto-updates via Plugin Update Checker ────────────────────────────
+require_once ELB_DIR . 'plugin-update-checker/plugin-update-checker.php';
+
+use YahnisElsts\PluginUpdateChecker\v5\PucFactory;
+
+$elb_update_checker = PucFactory::buildUpdateChecker(
+	'https://github.com/douglashaugh/el-build-access/',
+	__FILE__,
+	'el-build-access'
+);
+$elb_update_checker->setBranch( 'main' );
