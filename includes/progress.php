@@ -312,7 +312,7 @@ add_action( 'wp_enqueue_scripts', function () {
 		'needQ'    => $req['need_q'],
 		'needEx'   => $req['need_ex'],
 		'q'        => $req['q'],
-		'dash'     => trailingslashit( elb_build_url() ) . '#elba-dash',
+		'dash'     => elb_dashboard_url(),
 		'next'     => $next ? array( 'url' => elb_module_url( $next ), 'name' => elb_modules()[ $next ]['name'] ) : null,
 		'badgeOn'  => elb_badge_svg( $meta['n'], $meta['name'], 'done', 4, 88 ),
 		'badgeOff' => elb_badge_svg( $meta['n'], $meta['name'], 'new', 0, 88 ),
@@ -321,7 +321,11 @@ add_action( 'wp_enqueue_scripts', function () {
 
 /* ── The dashboard ─────────────────────────────────────────────────────────── */
 
-/** Members see their journey first on the Build page. */
+/**
+ * For members, the Build page's "The curriculum" section (#elb-curriculum in the
+ * page's code block) becomes their dashboard. Guests keep the static version.
+ * Runs before shortcodes, while the code block is still base64.
+ */
 add_filter( 'the_content', function ( $content ) {
 	if ( ! in_the_loop() || ! is_main_query() || ! is_singular( 'page' ) ) {
 		return $content;
@@ -329,8 +333,37 @@ add_filter( 'the_content', function ( $content ) {
 	if ( (int) get_the_ID() !== elb_parent_id() || ! is_user_logged_in() || ! elb_has_access() ) {
 		return $content;
 	}
-	return elb_dashboard_html( get_current_user_id() ) . $content;
-}, 15 );
+	$dash  = elb_dashboard_html( get_current_user_id() );
+	$found = false;
+	$out   = preg_replace_callback(
+		'/\[fusion_code\]([A-Za-z0-9+\/=\s]+)\[\/fusion_code\]/',
+		function ( $m ) use ( $dash, &$found ) {
+			$html = base64_decode( preg_replace( '/\s+/', '', $m[1] ), true );
+			if ( $found || false === $html || false === strpos( $html, 'id="elb-curriculum"' ) ) {
+				return $m[0];
+			}
+			$html = preg_replace_callback(
+				'/(<section\b[^>]*\bid="elb-curriculum"[^>]*>)(.*?)(<\/section>)/s',
+				function ( $s ) use ( $dash, &$found ) {
+					$found = true;
+					// Keep an empty #elb-gears: the page's own script still fills it (and builds its calendar list from it).
+					return $s[1] . '<div id="elb-gears" hidden></div>' . $dash . $s[3];
+				},
+				$html,
+				1
+			);
+			return '[fusion_code]' . base64_encode( $html ) . '[/fusion_code]';
+		},
+		$content
+	);
+	// Layout we don't recognise: put the dashboard first instead.
+	return $found ? $out : $dash . $content;
+}, -998 );
+
+/** Members land on their dashboard after logging in or signing up on the Build page. */
+function elb_dashboard_url() {
+	return trailingslashit( elb_build_url() ) . '#elb-curriculum';
+}
 
 function elb_dashboard_html( $uid ) {
 	$user  = get_userdata( $uid );
@@ -347,6 +380,9 @@ function elb_dashboard_html( $uid ) {
 	<section id="elba-dash" class="elba-dash" aria-label="Your Build journey">
 		<div class="elba-dash-top">
 			<div class="elba-dash-hi">
+				<?php if ( ! empty( $_GET['welcome'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification ?>
+					<p class="elba-dash-hello" role="status">Your account is ready and all <?php echo (int) $total; ?> modules are open. We sent a welcome email with your links.</p>
+				<?php endif; ?>
 				<p class="elba-eyebrow">Your Build journey</p>
 				<h2 class="elba-dash-title"><?php echo $j['badges'] ? esc_html( 'Keep building, ' . $name . '.' ) : esc_html( 'Welcome, ' . $name . '.' ); ?></h2>
 				<div class="elba-meter" role="progressbar" aria-valuemin="0" aria-valuemax="<?php echo (int) $total; ?>" aria-valuenow="<?php echo (int) $j['badges']; ?>" aria-label="Badges earned">

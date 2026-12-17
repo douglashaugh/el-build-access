@@ -29,7 +29,7 @@ add_filter( 'login_redirect', function ( $redirect, $requested, $user ) {
 	if ( $user instanceof WP_User && ! $user->has_cap( 'edit_posts' ) ) {
 		$admin = admin_url();
 		if ( ! $requested || 0 === strpos( $redirect, $admin ) ) {
-			return elb_build_url();
+			return elb_dashboard_url();
 		}
 	}
 	return $redirect;
@@ -40,7 +40,8 @@ add_filter( 'the_content', function ( $content ) {
 	if ( empty( $_GET['welcome'] ) || ! is_user_logged_in() || ! in_the_loop() || ! is_main_query() ) {
 		return $content;
 	}
-	if ( ! is_singular( 'page' ) || ! elb_is_build_page() ) {
+	// On the Build page itself the welcome sits inside the dashboard.
+	if ( ! is_singular( 'page' ) || ! elb_is_module( get_the_ID() ) ) {
 		return $content;
 	}
 	$user = wp_get_current_user();

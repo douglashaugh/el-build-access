@@ -338,3 +338,9 @@
 	.elba-strip-m { flex-basis: 100%; order: 3; }
 	.elba-finish { flex-direction: column; gap: 12px; padding: 20px !important; }
 }
+
+/* Dashboard inside the Build page's curriculum section, and the sign-up welcome. */
+#elb-curriculum .elba-dash { margin: 0 auto; }
+.elba-dash .elba-dash-hello { margin: 0 0 14px; padding: 10px 14px; font-size: 15px; line-height: 1.45; color: #fff !important; background: rgba(255, 102, 0, .18); border-left: 3px solid #ff6600; border-radius: 3px; }
+.elba-dash { font-family: Raleway, "Helvetica Neue", Arial, sans-serif; }
+.elba-dash .elba-dash-title { font-family: Oswald, "Arial Narrow", sans-serif; }

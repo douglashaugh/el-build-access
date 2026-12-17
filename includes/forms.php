@@ -45,6 +45,11 @@ function elb_return_url() {
 }
 
 function elb_redirect( $url ) {
+	// Back on the Build page itself: jump to the member's dashboard.
+	$bare = strtok( $url, '?#' );
+	if ( trailingslashit( $bare ) === trailingslashit( elb_build_url() ) && false === strpos( $url, '#' ) ) {
+		$url .= '#elb-curriculum';
+	}
 	nocache_headers();
 	wp_safe_redirect( $url, 303 );
 	exit;
