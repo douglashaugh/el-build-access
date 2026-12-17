@@ -95,15 +95,31 @@ add_action( 'template_redirect', function () {
 	exit;
 } );
 
-/** The private folder, created on first use with deny-all rules. Returns its absolute path. */
+/**
+ * Where protected PDFs live. Outside the web root when the host allows it,
+ * so no URL reaches them; otherwise a randomly named uploads folder with
+ * deny-all rules (Apache honours them, nginx does not, so the name is kept
+ * out of every public URL by the attachment URL filter below).
+ * Returns array( absolute path, 'outside' | 'uploads' ).
+ */
 function elb_private_dir() {
+	$docroot = isset( $_SERVER['DOCUMENT_ROOT'] ) ? wp_normalize_path( (string) realpath( wp_unslash( $_SERVER['DOCUMENT_ROOT'] ) ) ) : '';
+	$abs     = wp_normalize_path( untrailingslashit( ABSPATH ) );
+	$outside = wp_normalize_path( dirname( $abs ) ) . '/elb-private';
+	$inroot  = function ( $path ) use ( $docroot, $abs ) {
+		$path = trailingslashit( $path );
+		return ( $docroot && 0 === strpos( $path, trailingslashit( $docroot ) ) ) || 0 === strpos( $path, trailingslashit( $abs ) );
+	};
+	if ( ! $inroot( $outside ) && ( is_dir( $outside ) || @wp_mkdir_p( $outside ) ) && is_writable( $outside ) ) {
+		return array( $outside, 'outside' );
+	}
+
 	$name = get_option( 'elb_private_dir' );
 	if ( ! $name ) {
-		$name = 'elb-private-' . wp_generate_password( 20, false, false );
-		update_option( 'elb_private_dir', strtolower( $name ), false );
-		$name = strtolower( $name );
+		$name = strtolower( 'elb-private-' . wp_generate_password( 20, false, false ) );
+		update_option( 'elb_private_dir', $name, false );
 	}
-	$dir = trailingslashit( wp_get_upload_dir()['basedir'] ) . $name;
+	$dir = wp_normalize_path( trailingslashit( wp_get_upload_dir()['basedir'] ) . $name );
 	if ( ! is_dir( $dir ) ) {
 		wp_mkdir_p( $dir );
 	}
@@ -113,18 +129,49 @@ function elb_private_dir() {
 	if ( ! file_exists( $dir . '/index.php' ) ) {
 		file_put_contents( $dir . '/index.php', "<?php\n// Silence is golden.\n" );
 	}
-	return $dir;
+	return array( $dir, 'uploads' );
 }
 
+/** Store a file location the way WordPress expects: relative inside uploads, absolute outside. */
+function elb_attached_file_value( $abs_path ) {
+	$base = trailingslashit( wp_normalize_path( wp_get_upload_dir()['basedir'] ) );
+	$abs  = wp_normalize_path( $abs_path );
+	return 0 === strpos( $abs, $base ) ? substr( $abs, strlen( $base ) ) : $abs;
+}
+
+/** Protected workbooks never reveal where the file sits: their URL is the download link. */
+add_filter( 'wp_get_attachment_url', function ( $url, $att_id ) {
+	if ( get_post_meta( $att_id, '_elb_original_file', true ) ) {
+		$parent = get_post( wp_get_post_parent_id( $att_id ) );
+		if ( $parent ) {
+			return elb_workbook_url( $parent->post_name );
+		}
+	}
+	return $url;
+}, 10, 2 );
+
+/** Attachment pages of protected workbooks go to the download link too. */
+add_action( 'template_redirect', function () {
+	if ( is_attachment() && get_post_meta( get_queried_object_id(), '_elb_original_file', true ) ) {
+		wp_safe_redirect( wp_get_attachment_url( get_queried_object_id() ), 301 );
+		exit;
+	}
+} );
+
 /**
- * Move the PDFs of gated modules into the private folder (or back again).
+ * Move the PDFs of gated modules into private storage (or back again).
+ * Re-running it also moves files already protected if the storage place changed.
  * Returns a list of lines describing what happened.
  */
 function elb_protect_workbooks( $protect = true ) {
 	$log     = array();
 	$uploads = trailingslashit( wp_get_upload_dir()['basedir'] );
-	$private = $protect ? elb_private_dir() : '';
-	$pages   = get_pages(
+	$private = '';
+	if ( $protect ) {
+		list( $private, $kind ) = elb_private_dir();
+		$log[] = 'Storage: ' . ( 'outside' === $kind ? 'outside the web root (no URL reaches it)' : 'hidden uploads folder' );
+	}
+	$pages = get_pages(
 		array(
 			'parent'      => elb_parent_id(),
 			'post_status' => 'publish,draft,private,pending,future',
@@ -132,44 +179,44 @@ function elb_protect_workbooks( $protect = true ) {
 	);
 	foreach ( $pages as $page ) {
 		$att = elb_workbook_attachment( $page->ID );
+		$name = $page->post_name;
 		if ( ! $att ) {
-			$log[] = "{$page->post_name}: no PDF attached";
+			$log[] = "{$name}: no PDF attached";
 			continue;
 		}
-		$rel  = get_post_meta( $att->ID, '_wp_attached_file', true );
-		$orig = get_post_meta( $att->ID, '_elb_original_file', true );
-		$name = $page->post_name;
+		$orig    = get_post_meta( $att->ID, '_elb_original_file', true );
+		$current = wp_normalize_path( (string) get_attached_file( $att->ID, true ) );
 
 		if ( $protect ) {
 			if ( ! elb_is_gated( $page ) ) {
 				$log[] = "{$name}: open module, left public";
 				continue;
 			}
-			if ( $orig ) {
+			$to = wp_normalize_path( trailingslashit( $private ) . basename( $current ) );
+			if ( $orig && $current === $to ) {
 				$log[] = "{$name}: already protected";
 				continue;
 			}
-			$from = $uploads . $rel;
-			$to   = trailingslashit( $private ) . basename( $rel );
-			if ( ! file_exists( $from ) ) {
-				$log[] = "{$name}: file missing ({$rel})";
+			if ( ! file_exists( $current ) ) {
+				$log[] = "{$name}: file missing";
 				continue;
 			}
-			if ( ! @rename( $from, $to ) ) {
+			if ( ! @rename( $current, $to ) ) {
 				$log[] = "{$name}: could not move the file";
 				continue;
 			}
-			update_post_meta( $att->ID, '_elb_original_file', $rel );
-			update_post_meta( $att->ID, '_wp_attached_file', basename( $private ) . '/' . basename( $rel ) );
+			if ( ! $orig ) {
+				update_post_meta( $att->ID, '_elb_original_file', elb_attached_file_value( $current ) );
+			}
+			update_post_meta( $att->ID, '_wp_attached_file', elb_attached_file_value( $to ) );
 			$log[] = "{$name}: protected";
 		} else {
 			if ( ! $orig ) {
 				continue;
 			}
-			$from = $uploads . $rel;
-			$to   = $uploads . $orig;
+			$to = $uploads . $orig;
 			wp_mkdir_p( dirname( $to ) );
-			if ( ! file_exists( $from ) || ! @rename( $from, $to ) ) {
+			if ( ! file_exists( $current ) || ! @rename( $current, $to ) ) {
 				$log[] = "{$name}: could not move the file back";
 				continue;
 			}
