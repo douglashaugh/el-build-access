@@ -171,21 +171,12 @@ function elb_gate_card( $post = null, $context = 'module' ) {
 
 /**
  * [el_build_account] for the landing page: the sign-up card for guests,
- * a short welcome with a log-out link for members.
+ * nothing for members, whose dashboard leads the page.
  */
 add_shortcode( 'el_build_account', function () {
 	if ( ! elb_has_access() ) {
 		return elb_gate_card( get_post(), 'landing' );
 	}
-	$user = wp_get_current_user();
-	$name = $user->first_name ? $user->first_name : $user->display_name;
-	ob_start();
-	?>
-	<div class="elba-welcome">
-		<p class="elba-eyebrow">Your account</p>
-		<p class="elba-welcome-line">Welcome back, <?php echo esc_html( $name ); ?>. All 17 modules are open to you.</p>
-		<p class="elba-fine"><a href="<?php echo esc_url( wp_logout_url( elb_build_url() ) ); ?>">Log out</a></p>
-	</div>
-	<?php
-	return trim( preg_replace( '/>\s+</', '><', ob_get_clean() ) );
+	// Members get their dashboard at the top of the page instead (includes/progress.php).
+	return '';
 } );
