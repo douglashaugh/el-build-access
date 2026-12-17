@@ -322,18 +322,20 @@ add_action( 'wp_enqueue_scripts', function () {
 /* ── The dashboard ─────────────────────────────────────────────────────────── */
 
 /**
- * For members, the Build page's "The curriculum" section (#elb-curriculum in the
- * page's code block) becomes their dashboard. Guests keep the static version.
+ * The Build page's "The curriculum" section (#elb-curriculum in the page's code
+ * block) becomes the dashboard: the member's own progress, or for guests the same
+ * layout at zero, inviting them to start (guest pages are cached, so it is the
+ * same for every guest).
  * Runs before shortcodes, while the code block is still base64.
  */
 add_filter( 'the_content', function ( $content ) {
 	if ( ! in_the_loop() || ! is_main_query() || ! is_singular( 'page' ) ) {
 		return $content;
 	}
-	if ( (int) get_the_ID() !== elb_parent_id() || ! is_user_logged_in() || ! elb_has_access() ) {
+	if ( (int) get_the_ID() !== elb_parent_id() ) {
 		return $content;
 	}
-	$dash  = elb_dashboard_html( get_current_user_id() );
+	$dash  = elb_dashboard_html( is_user_logged_in() && elb_has_access() ? get_current_user_id() : 0 );
 	$found = false;
 	$out   = preg_replace_callback(
 		'/\[fusion_code\]([A-Za-z0-9+\/=\s]+)\[\/fusion_code\]/',
@@ -365,9 +367,12 @@ function elb_dashboard_url() {
 	return trailingslashit( elb_build_url() ) . '#elb-curriculum';
 }
 
+/** The dashboard. $uid 0 = the guest version: same layout, no progress, sign-up prompts. */
 function elb_dashboard_html( $uid ) {
-	$user  = get_userdata( $uid );
-	$name  = $user->first_name ? $user->first_name : $user->display_name;
+	$guest = ! $uid;
+	$user  = $guest ? null : get_userdata( $uid );
+	$name  = $guest ? '' : ( $user->first_name ? $user->first_name : $user->display_name );
+	$join  = '#elba-join';
 	$j     = elb_journey( $uid );
 	$mods  = elb_modules();
 	$total = count( $mods );
@@ -380,15 +385,15 @@ function elb_dashboard_html( $uid ) {
 	<section id="elba-dash" class="elba-dash" aria-label="Your Build journey">
 		<div class="elba-dash-top">
 			<div class="elba-dash-hi">
-				<?php if ( ! empty( $_GET['welcome'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification ?>
+				<?php if ( ! $guest && ! empty( $_GET['welcome'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification ?>
 					<p class="elba-dash-hello" role="status">Your account is ready and all <?php echo (int) $total; ?> modules are open. We sent a welcome email with your links.</p>
 				<?php endif; ?>
 				<p class="elba-eyebrow">Your Build journey</p>
-				<h2 class="elba-dash-title"><?php echo $j['badges'] ? esc_html( 'Keep building, ' . $name . '.' ) : esc_html( 'Welcome, ' . $name . '.' ); ?></h2>
+				<h2 class="elba-dash-title"><?php echo $guest ? 'Track every step, earn every badge.' : ( $j['badges'] ? esc_html( 'Keep building, ' . $name . '.' ) : esc_html( 'Welcome, ' . $name . '.' ) ); ?></h2>
 				<div class="elba-meter" role="progressbar" aria-valuemin="0" aria-valuemax="<?php echo (int) $total; ?>" aria-valuenow="<?php echo (int) $j['badges']; ?>" aria-label="Badges earned">
 					<span style="width:<?php echo (int) $pct; ?>%"></span>
 				</div>
-				<p class="elba-dash-sub"><strong><?php echo (int) $j['badges']; ?> of <?php echo (int) $total; ?></strong> badges earned</p>
+				<p class="elba-dash-sub"><strong><?php echo (int) $j['badges']; ?> of <?php echo (int) $total; ?></strong> badges earned<?php if ( $guest ) : ?> · <a href="<?php echo esc_url( $join ); ?>">Create a free account</a> to save your answers and track your progress here<?php endif; ?></p>
 			</div>
 			<ul class="elba-stats">
 				<li><b><?php echo (int) $j['started']; ?></b><span>modules started</span></li>
@@ -407,14 +412,21 @@ function elb_dashboard_html( $uid ) {
 					<p class="elba-eyebrow"><?php echo $st['started'] ? 'Pick up where you left off' : 'Up next'; ?></p>
 					<p class="elba-next-title">Module <?php echo (int) $m['n']; ?>: <?php echo esc_html( $m['name'] ); ?></p>
 					<p class="elba-next-line">
-						<?php if ( $st['started'] ) : ?>
+						<?php if ( $guest ) : ?>
+							Open to everyone: read the summary, watch or listen, reflect, then pick your 30-day actions. With a free account your answers are saved and the badge lands here.
+						<?php elseif ( $st['started'] ) : ?>
 							<?php echo (int) $st['q']; ?> of <?php echo (int) $req['q']; ?> reflections answered · <?php echo (int) $st['ex']; ?> of <?php echo (int) $req['need_ex']; ?> actions picked<?php echo $st['ready'] ? ' · ready for your badge' : ''; ?>
 						<?php else : ?>
 							Read the summary, watch or listen, reflect, then pick your 30-day actions.
 						<?php endif; ?>
 					</p>
 				</div>
-				<a class="elba-btn" href="<?php echo esc_url( elb_module_url( $next ) ); ?>"><?php echo $st['started'] ? 'Continue' : 'Start'; ?> <?php echo esc_html( $m['name'] ); ?> →</a>
+				<div class="elba-next-act">
+					<a class="elba-btn" href="<?php echo esc_url( elb_module_url( $next ) ); ?>"><?php echo $st['started'] ? 'Continue' : 'Start'; ?> <?php echo esc_html( $m['name'] ); ?> →</a>
+					<?php if ( $guest ) : ?>
+						<a class="elba-btn elba-btn-ghost" href="<?php echo esc_url( $join ); ?>">Create a free account</a>
+					<?php endif; ?>
+				</div>
 			</div>
 		<?php else : ?>
 			<div class="elba-next elba-next-all">
@@ -446,6 +458,8 @@ function elb_dashboard_html( $uid ) {
 											echo esc_html( 'Earned ' . wp_date( 'M j', $st['doneAt'] ) );
 										} elseif ( $st['started'] ) {
 											echo esc_html( $st['steps'] . ' of 4 steps' );
+										} elseif ( $guest && $slug === $next ) {
+											echo 'Start here';
 										} else {
 											echo 'Not started';
 										}
@@ -466,10 +480,21 @@ function elb_dashboard_html( $uid ) {
 			</div>
 		</div>
 
-		<p class="elba-dash-foot">
-			A badge unlocks when you've answered all <?php echo (int) $req['need_q']; ?> reflection questions and picked at least <?php echo (int) $req['need_ex']; ?> actions, then marked the module complete. Your answers are saved to your account and aren't shown to anyone else on the site.
-			<a href="<?php echo esc_url( wp_logout_url( elb_build_url() ) ); ?>">Log out</a>
-		</p>
+		<div class="elba-dash-foot">
+			<ul class="elba-legend" aria-label="Badge states">
+				<li><?php echo elb_badge_svg( 1, 'Example', 'done', 4, 26 ); // phpcs:ignore ?> Earned</li>
+				<li><?php echo elb_badge_svg( 1, 'Example', 'progress', 2, 26 ); // phpcs:ignore ?> In progress</li>
+				<li><?php echo elb_badge_svg( 1, 'Example', 'new', 0, 26 ); // phpcs:ignore ?> Not started</li>
+			</ul>
+			<p>
+				A badge unlocks when you've answered all <?php echo (int) $req['need_q']; ?> reflection questions and picked at least <?php echo (int) $req['need_ex']; ?> actions, then marked the module complete.
+				<?php if ( $guest ) : ?>
+					Progress is saved with a free account, and your answers aren't shown to anyone else on the site. <a href="<?php echo esc_url( $join ); ?>">Create your account</a>
+				<?php else : ?>
+					Your answers are saved to your account and aren't shown to anyone else on the site. <a href="<?php echo esc_url( wp_logout_url( elb_build_url() ) ); ?>">Log out</a>
+				<?php endif; ?>
+			</p>
+		</div>
 	</section>
 	<?php
 	return trim( preg_replace( '/>\s+</', '><', ob_get_clean() ) );

@@ -344,3 +344,15 @@
 .elba-dash .elba-dash-hello { margin: 0 0 14px; padding: 10px 14px; font-size: 15px; line-height: 1.45; color: #fff !important; background: rgba(255, 102, 0, .18); border-left: 3px solid #ff6600; border-radius: 3px; }
 .elba-dash { font-family: Raleway, "Helvetica Neue", Arial, sans-serif; }
 .elba-dash .elba-dash-title { font-family: Oswald, "Arial Narrow", sans-serif; }
+
+/* Guest version of the dashboard, legend, and the two-button "Up next". */
+.elba-next-act { display: flex; flex: none; flex-direction: column; gap: 8px; }
+.elba-dash a.elba-btn-ghost, .elba-btn-ghost { background: transparent; border: 2px solid #ff6600; color: #b84a00 !important; padding: 10px 20px; text-align: center; }
+.elba-btn-ghost:hover { background: #fff3ec; }
+.elba-dash .elba-dash-sub a { color: #ffb380 !important; font-weight: 700; }
+.elba-dash-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin: 12px 2px 0; }
+.elba-dash .elba-dash-foot p { flex: 1 1 380px; margin: 0; font-size: 13px; line-height: 1.5; color: var(--elba-mute) !important; }
+.elba-legend { display: flex; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.elba-legend li { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--elba-ink); white-space: nowrap; }
+.elba-legend .elba-badge-art { flex: none; }
+@media (max-width: 760px) { .elba-next-act { width: 100%; } .elba-next-act .elba-btn { width: 100%; } .elba-legend { flex-wrap: wrap; } }
