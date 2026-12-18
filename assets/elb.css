@@ -356,3 +356,12 @@
 .elba-legend li { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--elba-ink); white-space: nowrap; }
 .elba-legend .elba-badge-art { flex: none; }
 @media (max-width: 760px) { .elba-next-act { width: 100%; } .elba-next-act .elba-btn { width: 100%; } .elba-legend { flex-wrap: wrap; } }
+
+/* 0.2.1: save status that follows the member down the page, and a finish button that explains itself. */
+.elba-toast { position: fixed; right: 20px; bottom: 20px; z-index: 99999; max-width: 340px; padding: 10px 16px; border-radius: 6px; background: #1d2327; color: #fff; font: 600 14px/1.4 Raleway, "Helvetica Neue", Arial, sans-serif; box-shadow: 0 6px 20px rgba(0,0,0,.2); opacity: 0; transform: translateY(8px); transition: opacity .25s, transform .25s; pointer-events: none; }
+.elba-toast.on { opacity: 1; transform: none; }
+.elba-toast.err { background: #8a2a00; }
+.elba-btn.elba-wait { background: #c9cdd1; cursor: help; }
+.elba-finish-note.err { color: #8a2a00; font-weight: 600; }
+@media (max-width: 760px) { .elba-toast { left: 12px; right: 12px; bottom: 12px; max-width: none; text-align: center; } }
+@media (prefers-reduced-motion: reduce) { .elba-toast { transition: none; } }

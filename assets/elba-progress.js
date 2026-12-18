@@ -40,29 +40,53 @@
 	pill.setAttribute('role', 'status');
 	var rh = R.querySelector('#elt-reflect h2');
 	if (rh) { rh.appendChild(pill); }
-	function say(t, cls) { pill.textContent = t; pill.className = 'elba-saved' + (cls ? ' ' + cls : ''); }
+	/* The same status floats at the bottom of the screen, so it shows wherever the member is working. */
+	var toast = document.createElement('div');
+	toast.className = 'elba-toast';
+	toast.setAttribute('aria-hidden', 'true');
+	document.body.appendChild(toast);
+	var hide = null;
+	function say(t, cls) {
+		pill.textContent = t; pill.className = 'elba-saved' + (cls ? ' ' + cls : '');
+		toast.textContent = (cls === 'ok' ? '✓ ' : '') + t;
+		toast.className = 'elba-toast on' + (cls ? ' ' + cls : '');
+		clearTimeout(hide);
+		if (cls === 'ok') { hide = setTimeout(function () { toast.className = 'elba-toast ok'; }, 2200); }
+	}
 
-	function post(url, body) {
+	function post(url, body, keep) {
 		return fetch(url, {
 			method: 'POST',
 			credentials: 'same-origin',
+			keepalive: !!keep,
 			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': C.nonce },
 			body: JSON.stringify(body)
 		}).then(function (r) { return r.json().then(function (j) { if (!r.ok) { throw j; } return j; }); });
 	}
 
-	function save() {
-		if (inflight) { again = true; return; }
+	var tries = 0;
+	function save(keep) {
+		if (inflight && !keep) { again = true; return; }
 		inflight = true;
 		say('Saving…');
-		post(C.rest, { f: all() }).then(function (j) {
+		post(C.rest, { f: all() }, keep).then(function (j) {
+			tries = 0;
 			say('Saved to your account', 'ok');
 			if (j && typeof j.badges === 'number') { C.badges = j.badges; strip(); }
-		}).catch(function () {
-			say('Not saved: check your connection', 'err');
+		}).catch(function (e) {
+			var code = e && e.code ? String(e.code) : '';
+			if (/nonce|forbidden|not_logged_in/.test(code)) {
+				say('Not saved: your session expired. Reload the page (your answers are kept in this browser).', 'err');
+			} else if (tries < 2) {
+				tries++;
+				say('Retrying…');
+				again = true;
+			} else {
+				say('Not saved: check your connection', 'err');
+			}
 		}).then(function () {
 			inflight = false;
-			if (again) { again = false; save(); }
+			if (again) { again = false; setTimeout(save, tries ? 2000 : 0); }
 		});
 	}
 	function soon() { clearTimeout(timer); timer = setTimeout(save, 900); update(); }
@@ -70,7 +94,7 @@
 	F.forEach(function (e) { e.addEventListener(e.type === 'checkbox' ? 'change' : 'input', soon); });
 	var clr = R.querySelector('#elt-clear');
 	if (clr) { clr.addEventListener('click', function () { setTimeout(soon, 0); }); }
-	window.addEventListener('pagehide', function () { if (timer) { clearTimeout(timer); save(); } });
+	window.addEventListener('pagehide', function () { if (timer) { clearTimeout(timer); save(true); } });
 
 	/* 4. Journey strip at the top of the module. */
 	var bar = document.createElement('div');
@@ -124,10 +148,10 @@
 			item(c.q >= C.needQ, 'Answer all ' + C.needQ + ' reflection questions (' + Math.min(c.q, C.needQ) + ' of ' + C.needQ + ')', '#elt-reflect') +
 			item(c.ex >= C.needEx, 'Pick at least ' + C.needEx + ' actions for the next 30 days (' + Math.min(c.ex, C.needEx) + ' of ' + C.needEx + ')', '#elt-act') +
 			'</ul>' +
-			'<p class="elba-finish-btns"><button type="button" class="elba-btn elba-mark"' + (ready ? '' : ' disabled') + '>Mark ' + esc(C.name) + ' complete</button>' +
-			'<span class="elba-finish-note">' + (ready ? 'Ready when you are.' : 'The button unlocks when both are done.') + '</span></p></div>';
+			'<p class="elba-finish-btns"><button type="button" class="elba-btn elba-mark' + (ready ? '' : ' elba-wait') + '"' + (ready ? '' : ' aria-disabled="true"') + '>Mark ' + esc(C.name) + ' complete</button>' +
+			'<span class="elba-finish-note">' + (ready ? 'Ready when you are.' : 'Your answers save as you go. The badge unlocks when both are done.') + '</span></p></div>';
 		var b = card.querySelector('.elba-mark');
-		if (ready) { b.onclick = function () { mark(false); }; }
+		b.onclick = ready ? function () { mark(false); } : function () { nudge(c); };
 	}
 	function mark(undo) {
 		var b = card.querySelector('button');
@@ -144,6 +168,28 @@
 			say((e && e.message) || 'Something went wrong. Try again.', 'err');
 			update();
 		});
+	}
+	/* Clicking the button early takes the member to what is still missing. */
+	function nudge(c) {
+		var to = null;
+		if (c.q < C.needQ) {
+			F.some(function (e) { if (/^q\d+$/.test(e.dataset.k) && e.value.trim() === '') { to = e; return true; } return false; });
+		} else {
+			to = R.querySelector('#elt-ex') || R.querySelector('#elt-act');
+		}
+		var n = card.querySelector('.elba-finish-note');
+		if (n) {
+			n.textContent = c.q < C.needQ
+				? 'Answer the reflection questions first: ' + c.q + ' of ' + C.needQ + ' done. Taking you there…'
+				: 'Pick at least ' + C.needEx + ' actions first: ' + c.ex + ' of ' + C.needEx + ' picked.';
+			n.className = 'elba-finish-note err';
+		}
+		if (to) {
+			setTimeout(function () {
+				to.scrollIntoView({ behavior: 'smooth', block: 'center' });
+				try { to.focus({ preventScroll: true }); } catch (x) {}
+			}, 900);
+		}
 	}
 	function esc(s) { var d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; }
 
