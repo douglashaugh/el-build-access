@@ -40,4 +40,14 @@ $elb_update_checker = PucFactory::buildUpdateChecker(
 	__FILE__,
 	'el-build-access'
 );
+// Only tagged releases reach a site. With 'main' set, PUC looks for the latest GitHub
+// release, then the highest version tag; the filter below removes its last fallback
+// (the branch itself), so a push to main alone never ships. See RELEASING.md.
 $elb_update_checker->setBranch( 'main' );
+add_filter(
+	$elb_update_checker->getUniqueName( 'vcs_update_detection_strategies' ),
+	function ( $strategies ) {
+		unset( $strategies['branch'] );
+		return $strategies;
+	}
+);

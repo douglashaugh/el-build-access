@@ -11,7 +11,7 @@ Free member access for the Build curriculum on engineering-leadership.com.
 - `[el_build_account]` on the landing page: sign-up card for guests, welcome + log out for members.
 - Editors can add `?elb_preview=guest` to any Build page to see the logged-out view.
 
-Ship: bump `Version:` and `ELB_VERSION` together, push to `main`; sites update via Plugin Update Checker.
+Ship: see [RELEASING.md](RELEASING.md). Sites update only from tagged GitHub releases (since 0.4.0), never from a plain push to `main`.
 
 ## Progress and badges (0.2.0)
 
