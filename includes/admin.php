@@ -88,6 +88,22 @@ function elb_admin_page() {
 			<?php submit_button( 'Save' ); ?>
 		</form>
 
+		<h2>Visitor addresses</h2>
+		<?php
+		$ra  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$cfh = isset( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) : '';
+		$ok  = $ra && elb_ip_in_ranges( $ra, elb_trusted_proxies() );
+		?>
+		<p>Sign-up, log-in and email limits count attempts per visitor address. For your own request just now:</p>
+		<table class="widefat striped" style="max-width:720px">
+			<tr><td>Connection from (REMOTE_ADDR)</td><td><code><?php echo esc_html( $ra ? $ra : 'none' ); ?></code> <?php echo $ok ? '— a Cloudflare address' : '— not a Cloudflare address'; ?></td></tr>
+			<tr><td>Cloudflare's visitor header</td><td><code><?php echo esc_html( $cfh ? $cfh : 'none' ); ?></code></td></tr>
+			<tr><td>Address the limits use</td><td><code><?php echo esc_html( elb_client_ip() ); ?></code></td></tr>
+		</table>
+		<?php if ( $cfh && ! $ok ) : ?>
+			<p class="notice notice-warning" style="padding:8px 12px">Cloudflare's header is present but the connection doesn't come from a Cloudflare address, so the header is ignored and every visitor may share the address above (another proxy, such as the host's, sits in between). Limits could then block real people. Add that proxy's range with the <code>elb_trusted_proxies</code> filter.</p>
+		<?php endif; ?>
+
 		<h2>Workbook files</h2>
 		<p>Workbooks download through <code><?php echo esc_html( home_url( '/build-workbook/&lt;module&gt;/' ) ); ?></code>, which asks for an account on locked modules.
 			Protecting moves the PDFs of locked modules out of their public upload URLs into a private folder. Open modules stay public.

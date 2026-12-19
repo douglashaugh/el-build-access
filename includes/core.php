@@ -66,17 +66,104 @@ function elb_build_url() {
 	return elb_parent_id() ? get_permalink( elb_parent_id() ) : home_url( '/' );
 }
 
-/** Visitor IP. Cloudflare's header is used when present (the site sits behind it). */
+/**
+ * Visitor IP. Cloudflare's CF-Connecting-IP header is trusted only when the request
+ * really came from Cloudflare (REMOTE_ADDR inside its published ranges); anyone can
+ * send the header straight to the origin. Otherwise REMOTE_ADDR.
+ */
 function elb_client_ip() {
-	foreach ( array( 'HTTP_CF_CONNECTING_IP', 'REMOTE_ADDR' ) as $key ) {
-		if ( ! empty( $_SERVER[ $key ] ) ) {
-			$ip = trim( wp_unslash( $_SERVER[ $key ] ) );
-			if ( filter_var( $ip, FILTER_VALIDATE_IP ) ) {
-				return $ip;
+	$remote = isset( $_SERVER['REMOTE_ADDR'] ) ? trim( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+	$remote = filter_var( $remote, FILTER_VALIDATE_IP ) ? $remote : '';
+	$cf     = isset( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ? trim( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) : '';
+	if ( $cf && filter_var( $cf, FILTER_VALIDATE_IP ) && $remote && elb_ip_in_ranges( $remote, elb_trusted_proxies() ) ) {
+		return $cf;
+	}
+	return $remote ? $remote : '0.0.0.0';
+}
+
+/** Cloudflare's ranges as of December 2026, used until (or if) the live list can't be fetched. */
+function elb_cf_ranges_bundled() {
+	return array(
+		'173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18',
+		'108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17',
+		'162.158.0.0/15', '104.16.0.0/13', '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22',
+		'2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32', '2405:8100::/32',
+		'2a06:98c0::/29', '2c0f:f248::/32',
+	);
+}
+
+/** Proxies whose CF-Connecting-IP header is believed: Cloudflare's published ranges. */
+function elb_trusted_proxies() {
+	return (array) apply_filters( 'elb_trusted_proxies', elb_cf_ranges() );
+}
+
+/** Cloudflare's published IP ranges, fetched weekly; the bundled list if fetching fails. */
+function elb_cf_ranges() {
+	$cached = get_transient( 'elb_cf_ranges' );
+	if ( is_array( $cached ) && $cached ) {
+		return $cached;
+	}
+	$list = array();
+	foreach ( array( 'https://www.cloudflare.com/ips-v4', 'https://www.cloudflare.com/ips-v6' ) as $url ) {
+		$r = wp_remote_get( $url, array( 'timeout' => 3 ) );
+		if ( is_wp_error( $r ) || 200 !== (int) wp_remote_retrieve_response_code( $r ) ) {
+			$list = array();
+			break;
+		}
+		foreach ( preg_split( '/\s+/', trim( wp_remote_retrieve_body( $r ) ) ) as $cidr ) {
+			if ( elb_valid_cidr( $cidr ) ) {
+				$list[] = $cidr;
 			}
 		}
 	}
-	return '0.0.0.0';
+	if ( count( $list ) >= 10 ) {
+		set_transient( 'elb_cf_ranges', $list, WEEK_IN_SECONDS );
+		return $list;
+	}
+	$list = elb_cf_ranges_bundled();
+	set_transient( 'elb_cf_ranges', $list, DAY_IN_SECONDS ); // try the live list again tomorrow
+	return $list;
+}
+
+function elb_valid_cidr( $cidr ) {
+	$parts = explode( '/', (string) $cidr );
+	if ( 2 !== count( $parts ) || ! ctype_digit( $parts[1] ) || ! filter_var( $parts[0], FILTER_VALIDATE_IP ) ) {
+		return false;
+	}
+	$max = false !== strpos( $parts[0], ':' ) ? 128 : 32;
+	return (int) $parts[1] <= $max;
+}
+
+/** Is $ip inside any of the CIDR ranges? IPv4 and IPv6. */
+function elb_ip_in_ranges( $ip, $ranges ) {
+	$bin = @inet_pton( $ip ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+	if ( false === $bin ) {
+		return false;
+	}
+	foreach ( (array) $ranges as $cidr ) {
+		if ( ! elb_valid_cidr( $cidr ) ) {
+			continue;
+		}
+		list( $net, $bits ) = explode( '/', $cidr );
+		$nbin = inet_pton( $net );
+		if ( strlen( $nbin ) !== strlen( $bin ) ) {
+			continue;
+		}
+		$bits  = (int) $bits;
+		$bytes = intdiv( $bits, 8 );
+		if ( substr( $bin, 0, $bytes ) !== substr( $nbin, 0, $bytes ) ) {
+			continue;
+		}
+		$rem = $bits % 8;
+		if ( $rem ) {
+			$mask = chr( ( 0xff << ( 8 - $rem ) ) & 0xff );
+			if ( ( $bin[ $bytes ] & $mask ) !== ( $nbin[ $bytes ] & $mask ) ) {
+				continue;
+			}
+		}
+		return true;
+	}
+	return false;
 }
 
 /**
