@@ -387,8 +387,9 @@ function elb_dashboard_html( $uid ) {
 		<div class="elba-dash-top">
 			<div class="elba-dash-hi">
 				<?php if ( ! $guest && ! empty( $_GET['welcome'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification ?>
-					<p class="elba-dash-hello" role="status">Your account is ready and all <?php echo (int) $total; ?> modules are open. We sent a welcome email with your links.</p>
+					<p class="elba-dash-hello" role="status">Your account is ready and all <?php echo (int) $total; ?> modules are open. We sent you a welcome email: please click the link in it to confirm your address.</p>
 				<?php endif; ?>
+				<?php echo elb_verify_notice_html( $uid ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 				<p class="elba-eyebrow">Your Build journey</p>
 				<h2 class="elba-dash-title"><?php echo $guest ? 'Track every step, earn every badge.' : ( $j['badges'] ? esc_html( 'Keep building, ' . $name . '.' ) : esc_html( 'Welcome, ' . $name . '.' ) ); ?></h2>
 				<div class="elba-meter" role="progressbar" aria-valuemin="0" aria-valuemax="<?php echo (int) $total; ?>" aria-valuenow="<?php echo (int) $j['badges']; ?>" aria-label="Badges earned">

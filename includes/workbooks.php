@@ -82,6 +82,11 @@ add_action( 'template_redirect', function () {
 		wp_safe_redirect( get_permalink( $page ) . '#elba-join', 302 );
 		exit;
 	}
+	// After the first week, locked workbooks wait for a confirmed email.
+	if ( elb_is_gated( $page ) && is_user_logged_in() && elb_verify_overdue( get_current_user_id() ) && ! current_user_can( 'edit_posts' ) ) {
+		wp_safe_redirect( add_query_arg( 'verified', 'needed', elb_build_url() ) . '#elba-dash', 302 );
+		exit;
+	}
 
 	while ( ob_get_level() ) {
 		ob_end_clean();

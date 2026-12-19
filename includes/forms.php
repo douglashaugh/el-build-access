@@ -118,6 +118,7 @@ function elb_handle_signup() {
 	$source = url_to_postid( $return );
 	update_user_meta( $user_id, 'elb_member_since', time() );
 	update_user_meta( $user_id, 'elb_signup_page', $source );
+	elb_verify_start( $user_id );
 
 	wp_set_current_user( $user_id );
 	wp_set_auth_cookie( $user_id, true, is_ssl() );
@@ -186,10 +187,13 @@ function elb_unique_login( $email ) {
 
 function elb_send_welcome( $user_id, $return ) {
 	$user  = get_userdata( $user_id );
-	$site  = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+	if ( ! elb_mail_allowed( $user->user_email ) ) {
+		return;
+	}
 	$build = elb_build_url();
 	$body  = "Hi {$user->first_name},\n\n"
 		. "Welcome to Build. Your free account is ready and all 17 modules are open to you.\n\n"
+		. "First, please confirm your email address (the link works for 7 days):\n" . elb_verify_link( $user_id ) . "\n\n"
 		. "Pick up where you were:\n{$return}\n\n"
 		. "The full curriculum:\n{$build}\n\n"
 		. "Each module has four steps: read the summary, watch or listen to the episode, work through the reflection questions, then take on a 30-day punchlist. Every module also has a printable workbook.\n\n"

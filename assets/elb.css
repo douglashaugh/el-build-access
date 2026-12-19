@@ -370,3 +370,9 @@
 .elba-keep { margin: 0 0 18px; padding: 16px 18px; border: 1px solid #f5d2bd; border-left: 4px solid #ff6600; border-radius: 8px; background: #fff8f3; }
 .elba-keep p { margin: 0 0 10px; }
 .elba-keep-btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 !important; }
+
+/* Email confirmation notice on the dashboard (0.4.0). */
+.elba-verify { margin: 0 0 14px; padding: 12px 14px; border-radius: 8px; background: #fff8f3; border: 1px solid #f5d2bd; font-size: 15px; line-height: 1.5; }
+.elba-verify.ok { background: #effaf1; border-color: #b7e1c0; }
+.elba-verify a { color: #b84a00; font-weight: 600; }
+.elba-verify-sent { display: block; margin-top: 4px; color: #555; }

@@ -46,7 +46,7 @@ add_filter( 'the_content', function ( $content ) {
 	}
 	$user = wp_get_current_user();
 	$name = $user->first_name ? $user->first_name : $user->display_name;
-	return '<div class="elba-hello" role="status">Welcome, ' . esc_html( $name ) . '. Your account is ready and all 17 modules are open. We sent a welcome email with your links.</div>' . $content;
+	return '<div class="elba-hello" role="status">Welcome, ' . esc_html( $name ) . '. Your account is ready and all 17 modules are open. We sent you a welcome email: please click the link in it to confirm your address.</div>' . $content;
 }, 20 );
 
 /** "Member since" on the Users screen. */
