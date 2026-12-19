@@ -302,6 +302,7 @@ add_action( 'wp_enqueue_scripts', function () {
 		'rest'     => esc_url_raw( rest_url( 'elb/v1/progress/' . $slug ) ),
 		'nonce'    => wp_create_nonce( 'wp_rest' ),
 		'slug'     => $slug,
+		'uid'      => (string) $uid,
 		'name'     => $meta['name'],
 		'n'        => $meta['n'],
 		'total'    => count( $keys ),

@@ -13,19 +13,26 @@
 	function val(e) { return e.type === 'checkbox' ? (e.checked ? '1' : '0') : e.value; }
 	function setVal(e, v) { if (e.type === 'checkbox') { e.checked = v === '1'; } else { e.value = v; } }
 	function local(k, v) { try { localStorage.setItem(K + k, v); } catch (x) {} }
-	function all() { var o = {}; F.forEach(function (e) { o[e.dataset.k] = val(e); }); return o; }
+	var extra = [], pending = false;
+	/* While the member hasn't said whether to keep a guest's answers, those are never sent. */
+	function all() { var o = {}; F.forEach(function (e) { if (!pending || extra.indexOf(e) < 0) { o[e.dataset.k] = val(e); } }); return o; }
 
-	/* 1. The account wins; answers typed in this browser before signing up are kept and sent up. */
+	/* 1. The account wins. Answers already in this browser that the account doesn't have are
+	      sent up only if this member typed them; answers from a guest session need a yes first. */
 	var saved = C.saved || {}, push = !C.visited;
+	var G = window.ELB_GUARD || {}, mine = String(G.prev || '') === String(C.uid);
 	F.forEach(function (e) {
 		var k = e.dataset.k;
 		if (Object.prototype.hasOwnProperty.call(saved, k)) {
 			setVal(e, saved[k]);
 			local(k, saved[k]);
 		} else if (val(e) !== '' && val(e) !== '0') {
-			push = true;
+			extra.push(e);
 		}
 	});
+	var ask = extra.length > 0 && !mine;
+	pending = ask;
+	if (extra.length && mine) { push = true; }
 
 	/* 2. The kit says answers stay in this browser; for members they don't. */
 	[].slice.call(R.querySelectorAll('#elt-reflect p')).forEach(function (p) {
@@ -193,6 +200,32 @@
 	}
 	function esc(s) { var d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; }
 
+	/* 6. Answers found in this browser from before signing in: keep them, or start clean. */
+	function offer() {
+		var box = document.createElement('div');
+		box.className = 'elba-keep';
+		box.setAttribute('role', 'alert');
+		box.innerHTML = '<p><strong>Keep the answers already in this browser?</strong> ' +
+			'This browser has ' + extra.length + ' answer' + (extra.length === 1 ? '' : 's') + ' for ' + esc(C.name) +
+			' that ' + (extra.length === 1 ? 'isn\'t' : 'aren\'t') + ' in your account.</p>' +
+			'<p class="elba-keep-btns"><button type="button" class="elba-btn elba-keep-yes">Yes, keep them</button>' +
+			'<button type="button" class="elba-btn elba-btn-ghost elba-keep-no">Discard</button></p>';
+		R.insertBefore(box, bar.nextSibling);
+		box.querySelector('.elba-keep-yes').onclick = function () {
+			box.parentNode.removeChild(box);
+			pending = false;
+			save(); update();
+		};
+		box.querySelector('.elba-keep-no').onclick = function () {
+			extra.forEach(function (e) { try { localStorage.removeItem(K + e.dataset.k); } catch (x) {} });
+			if (C.visited) { location.reload(); return; }
+			// Record the visit with only what the account already had, then reload clean.
+			var f = {};
+			Object.keys(saved).forEach(function (k) { f[k] = saved[k]; });
+			post(C.rest, { f: f }).then(function () { location.reload(); }, function () { location.reload(); });
+		};
+	}
+
 	update();
-	if (push) { save(); }
+	if (ask) { offer(); } else if (push) { save(); }
 }());

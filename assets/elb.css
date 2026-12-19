@@ -365,3 +365,8 @@
 .elba-finish-note.err { color: #8a2a00; font-weight: 600; }
 @media (max-width: 760px) { .elba-toast { left: 12px; right: 12px; bottom: 12px; max-width: none; text-align: center; } }
 @media (prefers-reduced-motion: reduce) { .elba-toast { transition: none; } }
+
+/* Answers found in this browser from before signing in (0.4.0). */
+.elba-keep { margin: 0 0 18px; padding: 16px 18px; border: 1px solid #f5d2bd; border-left: 4px solid #ff6600; border-radius: 8px; background: #fff8f3; }
+.elba-keep p { margin: 0 0 10px; }
+.elba-keep-btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 !important; }

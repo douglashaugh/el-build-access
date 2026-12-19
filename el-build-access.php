@@ -23,6 +23,7 @@ require_once ELB_DIR . 'includes/forms.php';
 require_once ELB_DIR . 'includes/workbooks.php';
 require_once ELB_DIR . 'includes/members.php';
 require_once ELB_DIR . 'includes/progress.php';
+require_once ELB_DIR . 'includes/privacy.php';
 require_once ELB_DIR . 'includes/whatsnew.php';
 require_once ELB_DIR . 'includes/admin.php';
 
