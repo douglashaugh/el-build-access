@@ -19,3 +19,13 @@ Ship: bump `Version:` and `ELB_VERSION` together, push to `main`; sites update v
 - A module's badge unlocks when all reflection questions are answered and at least two actions are picked, and the member marks it complete (`.../<slug>/complete`, `{"undo":1}` reverses). Thresholds: filter `elb_requirements`.
 - Members see their dashboard (`#elba-dash`) at the top of the Build page: badges by gear, totals, and where to pick up. Each module shows a journey strip and a finish card.
 - Users screen gets a "Build badges" column; Tools → Export/Erase Personal Data cover the answers.
+
+## What's New (0.3.0)
+
+Release notes for the site's features, a What's New page, and a "New" badge.
+
+- **Release notes** are their own post type: *What's New* in the admin menu. A new note opens with a template (summary, What's new / Improved / Fixed, How to use it). The *Release details* box sets the type tags, an optional version, a help guide (a page, or any link) and *Announce on the home page*.
+- **`[el_whats_new]`** lists published notes, newest first, as a timeline with anchors (`/whats-new/#note-<slug>`), and a *Help guides* box listing every guide the notes link to. Opening it marks everything as seen for that visitor.
+- **`[el_whats_new_badge]`** (`days="45" label="New"`) shows the latest announced note's excerpt as a pill linking to it, until the visitor has opened What's New or the note is older than `days`. Menu links to the What's New page get an orange dot on the same rule.
+- "Seen" is kept in the visitor's browser (`localStorage` key `elw:seen`), so it works on cached pages. Purge the page cache after publishing a note so the badge picks it up.
+- On first admin load after the update, the plugin drafts the What's New page (`/whats-new/`), a help guide (`/build-progress-guide/`) and the first three notes. Nothing is published until you publish it.
