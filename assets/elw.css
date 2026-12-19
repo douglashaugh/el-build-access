@@ -85,7 +85,7 @@ a.elw-has-new::after { content: ""; display: inline-block; width: 7px; height: 7
 .el-shot { margin: 18px 0 22px; padding: 0; }
 .el-shot img { display: block; width: 100%; height: auto; border: 1px solid #dcdfe2; border-radius: 6px; box-shadow: 0 10px 30px rgba(20, 25, 30, .12); background: #fff; }
 .el-shot figcaption { margin-top: 10px; font-size: 14px; line-height: 1.5; color: var(--elw-mute, #6b7176); text-align: center; }
-.el-shot.el-shot-sm img { max-width: 460px; margin: 0 auto; }
+.el-shot.el-shot-sm img { width: auto; max-width: 100%; margin: 0 auto; }
 
 /* Help guides: wrap the page in <div class="el-guide"> */
 .el-guide { --g-o: #ff6600; --g-ink: #2b2b2b; --g-mute: #6b7176; --g-line: #e4e4e4; --g-soft: #fff4ec; max-width: 820px; margin: 40px auto 64px; color: var(--g-ink); font-family: Raleway, "Helvetica Neue", Arial, sans-serif; font-size: 17px; line-height: 1.7; }
