@@ -5,7 +5,14 @@
  *
  * Storage: user meta `elb_progress`, keyed by module slug:
  *   array( 'f' => array( 'q1' => '…', 'ex2' => '1', … ),  // the kit's own field keys
- *          'v' => first visit (unix), 'u' => last change (unix), 'done' => completion (unix) or 0 )
+ *          'v' => first visit (unix), 'u' => last change (unix),
+ *          'committed' => when the member marked it complete (unix) or 0,
+ *          'done' => when the full badge was awarded (unix) or 0 )
+ *
+ * Two tiers (0.4.0): marking a module complete, once the reflections and actions are
+ * in, makes it "committed". The full badge follows once all weekly check-ins are ticked,
+ * at least `wait_days` after committing, and the member's email is confirmed.
+ * Records from before 0.4.0 with 'done' set keep their full badge.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -43,7 +50,9 @@ function elb_requirements() {
 		'ex'      => 7, // punchlist actions
 		'wk'      => 4, // weekly check-ins
 		'need_q'  => 5, // answers needed for the badge
-		'need_ex' => 2, // actions picked for the badge
+		'need_ex' => 2, // actions picked to commit
+		'need_wk' => 4, // weekly check-ins ticked for the full badge
+		'wait_days' => 28, // days between committing and the full badge
 	) );
 }
 
@@ -74,38 +83,79 @@ function elb_module_status( $rec ) {
 			$c[ $m[1] ]++;
 		}
 	}
-	$started = ! empty( $rec['v'] ) || array_sum( $c ) > 0;
-	$ready   = $c['q'] >= $req['need_q'] && $c['ex'] >= $req['need_ex'];
-	$done    = ! empty( $rec['done'] );
-	// Four checkpoints: opened, reflected, chose actions, badge.
-	$steps = ( $started ? 1 : 0 ) + ( $c['q'] >= $req['need_q'] ? 1 : 0 ) + ( $c['ex'] >= $req['need_ex'] ? 1 : 0 ) + ( $done ? 1 : 0 );
+	$started     = ! empty( $rec['v'] ) || array_sum( $c ) > 0;
+	$ready       = $c['q'] >= $req['need_q'] && $c['ex'] >= $req['need_ex'];
+	$done        = ! empty( $rec['done'] );
+	$committedAt = ! empty( $rec['committed'] ) ? (int) $rec['committed'] : ( $done ? (int) $rec['done'] : 0 );
+	$committed   = $committedAt > 0;
+	$dueAt       = $committed ? $committedAt + (int) $req['wait_days'] * DAY_IN_SECONDS : 0;
+	// Four checkpoints to commit: opened, reflected, chose actions, committed.
+	$steps = ( $started ? 1 : 0 ) + ( $c['q'] >= $req['need_q'] ? 1 : 0 ) + ( $c['ex'] >= $req['need_ex'] ? 1 : 0 ) + ( $committed ? 1 : 0 );
 	return array(
-		'q'       => $c['q'],
-		'ex'      => $c['ex'],
-		'wk'      => $c['wk'],
-		'started' => $started,
-		'ready'   => $ready,
-		'done'    => $done,
-		'doneAt'  => $done ? (int) $rec['done'] : 0,
-		'steps'   => $steps,
-		'state'   => $done ? 'done' : ( $started ? 'progress' : 'new' ),
+		'q'           => $c['q'],
+		'ex'          => $c['ex'],
+		'wk'          => $c['wk'],
+		'started'     => $started,
+		'ready'       => $ready,
+		'committed'   => $committed,
+		'committedAt' => $committedAt,
+		'dueAt'       => $dueAt,
+		'done'        => $done,
+		'doneAt'      => $done ? (int) $rec['done'] : 0,
+		'steps'       => $steps,
+		'state'       => $done ? 'done' : ( $committed ? 'committed' : ( $started ? 'progress' : 'new' ) ),
 	);
+}
+
+/**
+ * Award the full badge if it is due. Changes $rec; returns true when awarded.
+ * Due: committed, every weekly check-in ticked, the wait over, and the email confirmed.
+ */
+function elb_award_if_due( &$rec, $uid, $slug, $now = null ) {
+	$now = null === $now ? time() : (int) $now;
+	$st  = elb_module_status( $rec );
+	$req = elb_requirements();
+	if ( $st['done'] || ! $st['committed'] || $st['wk'] < $req['need_wk'] || $now < $st['dueAt'] || ! elb_email_verified( $uid ) ) {
+		return false;
+	}
+	$rec['done'] = $now;
+	do_action( 'elb_badge_earned', $uid, $slug );
+	return true;
+}
+
+/** Award every badge that has come due (the wait can end between visits). */
+function elb_refresh_badges( $uid ) {
+	if ( ! $uid ) {
+		return;
+	}
+	$p       = elb_progress_get( $uid );
+	$changed = false;
+	foreach ( $p as $slug => &$rec ) {
+		if ( is_array( $rec ) && isset( elb_modules()[ $slug ] ) && elb_award_if_due( $rec, $uid, $slug ) ) {
+			$changed = true;
+		}
+	}
+	unset( $rec );
+	if ( $changed ) {
+		elb_progress_put( $uid, $p );
+	}
 }
 
 /** Totals across the journey. */
 function elb_journey( $user_id ) {
 	$p   = elb_progress_get( $user_id );
-	$out = array( 'mods' => array(), 'badges' => 0, 'started' => 0, 'q' => 0, 'ex' => 0, 'last' => '', 'lastAt' => 0 );
+	$out = array( 'mods' => array(), 'badges' => 0, 'committed' => 0, 'started' => 0, 'q' => 0, 'ex' => 0, 'last' => '', 'lastAt' => 0 );
 	foreach ( elb_modules() as $slug => $meta ) {
 		$rec = isset( $p[ $slug ] ) ? $p[ $slug ] : array();
 		$st  = elb_module_status( $rec );
 		$out['mods'][ $slug ] = $st;
 		$out['badges']       += $st['done'] ? 1 : 0;
+		$out['committed']    += $st['committed'] && ! $st['done'] ? 1 : 0;
 		$out['started']      += $st['started'] ? 1 : 0;
 		$out['q']            += $st['q'];
 		$out['ex']           += $st['ex'];
 		$u = isset( $rec['u'] ) ? (int) $rec['u'] : ( isset( $rec['v'] ) ? (int) $rec['v'] : 0 );
-		if ( ! $st['done'] && $u > $out['lastAt'] ) {
+		if ( ! $st['committed'] && $u > $out['lastAt'] ) {
 			$out['lastAt'] = $u;
 			$out['last']   = $slug;
 		}
@@ -119,7 +169,7 @@ function elb_next_module( $j ) {
 		return $j['last'];
 	}
 	foreach ( $j['mods'] as $slug => $st ) {
-		if ( ! $st['done'] ) {
+		if ( ! $st['committed'] ) {
 			return $slug;
 		}
 	}
@@ -151,9 +201,13 @@ function elb_gear_path() {
 }
 
 /**
- * One badge. $state: done | progress | new. $steps: 0–4 checkpoints.
+ * One badge. $state: done | committed | progress | new.
+ * $steps: 0–4 checkpoints for progress; for committed, weekly check-ins ticked (0–4).
  */
 function elb_badge_svg( $n, $name, $state, $steps = 0, $size = 96 ) {
+	if ( 'committed' === $state ) {
+		return elb_badge_committed_svg( $n, $name, $steps, $size );
+	}
 	$label = $name . ': ' . ( 'done' === $state ? 'badge earned' : ( 'progress' === $state ? 'in progress, ' . $steps . ' of 4 steps' : 'not started' ) );
 	$gear  = elb_gear_path();
 	$circ  = 2 * M_PI * 31;
@@ -172,6 +226,25 @@ function elb_badge_svg( $n, $name, $state, $steps = 0, $size = 96 ) {
 		$body = '<path d="' . $gear . '" fill="#f3f4f5" stroke="#c9cdd1" stroke-width="2" stroke-dasharray="4 3"/><circle cx="50" cy="50" r="31" fill="#fff" stroke="#dfe2e5" stroke-width="2"/>';
 	}
 	return '<svg class="elba-badge-art" viewBox="0 0 100 100" width="' . (int) $size . '" height="' . (int) $size . '" role="img" aria-label="' . esc_attr( $label ) . '">' . $body . $num . '</svg>';
+}
+
+/**
+ * A committed module: an orange-outlined gear with a solid ring, and four dots for
+ * the weekly check-ins (filled as they are ticked). Clearly on its way, not yet earned.
+ */
+function elb_badge_committed_svg( $n, $name, $wk, $size = 96 ) {
+	$need = (int) elb_requirements()['need_wk'];
+	$wk   = max( 0, min( $need, (int) $wk ) );
+	$dots = '';
+	for ( $i = 0; $i < $need; $i++ ) {
+		$x     = 50 + ( $i - ( $need - 1 ) / 2 ) * 9;
+		$dots .= '<circle cx="' . round( $x, 1 ) . '" cy="66" r="3.2" fill="' . ( $i < $wk ? '#ff6600' : '#fff' ) . '" stroke="#ff6600" stroke-width="1.6"/>';
+	}
+	return '<svg class="elba-badge-art" viewBox="0 0 100 100" width="' . (int) $size . '" height="' . (int) $size . '" role="img" aria-label="' . esc_attr( $name . ': committed, ' . $wk . ' of ' . $need . ' weekly check-ins' ) . '">'
+		. '<path d="' . elb_gear_path() . '" fill="#ffe3d1" stroke="#ff6600" stroke-width="2.5"/>'
+		. '<circle cx="50" cy="50" r="31" fill="#fff" stroke="#ff6600" stroke-width="4"/>'
+		. '<text x="50" y="54" text-anchor="middle" font-family="Oswald, Arial Narrow, sans-serif" font-weight="700" font-size="24" fill="#b84a00">' . (int) $n . '</text>'
+		. $dots . '</svg>';
 }
 
 /** The capstone badge: all 17 modules. */
@@ -246,28 +319,31 @@ function elb_rest_save( WP_REST_Request $req ) {
 	if ( $changed ) {
 		$rec['u'] = $now;
 	}
+	$awarded    = elb_award_if_due( $rec, $uid, $slug, $now );
 	$p[ $slug ] = $rec;
 	elb_progress_put( $uid, $p );
-	return rest_ensure_response( array( 'ok' => true, 'status' => elb_module_status( $rec ), 'badges' => elb_journey( $uid )['badges'] ) );
+	return rest_ensure_response( array( 'ok' => true, 'status' => elb_module_status( $rec ), 'awarded' => $awarded, 'badges' => elb_journey( $uid )['badges'] ) );
 }
 
-/** Award (or, with undo, take back) the module's badge. */
+/** Commit to the module (or, with undo, start it over: committed and any badge are cleared). */
 function elb_rest_complete( WP_REST_Request $req ) {
 	$uid  = get_current_user_id();
 	$slug = $req['slug'];
 	$p    = elb_progress_get( $uid );
 	$rec  = isset( $p[ $slug ] ) && is_array( $p[ $slug ] ) ? $p[ $slug ] : array( 'f' => array(), 'v' => time() );
 	if ( $req->get_param( 'undo' ) ) {
-		$rec['done'] = 0;
+		$rec['done']      = 0;
+		$rec['committed'] = 0;
 	} else {
 		$st = elb_module_status( $rec );
 		if ( ! $st['ready'] ) {
 			return new WP_Error( 'elb_not_ready', 'Answer the reflection questions and pick your actions first.', array( 'status' => 400, 'statusDetail' => $st ) );
 		}
-		if ( empty( $rec['done'] ) ) {
-			$rec['done'] = time();
-			do_action( 'elb_badge_earned', $uid, $slug );
+		if ( ! $st['committed'] ) {
+			$rec['committed'] = time();
+			do_action( 'elb_module_committed', $uid, $slug );
 		}
+		elb_award_if_due( $rec, $uid, $slug );
 	}
 	$rec['u']   = time();
 	$p[ $slug ] = $rec;
@@ -288,6 +364,7 @@ add_action( 'wp_enqueue_scripts', function () {
 	}
 	$slug = $post->post_name;
 	$uid  = get_current_user_id();
+	elb_refresh_badges( $uid );
 	$p    = elb_progress_get( $uid );
 	$rec  = isset( $p[ $slug ] ) ? $p[ $slug ] : array();
 	$meta = elb_modules()[ $slug ];
@@ -296,6 +373,7 @@ add_action( 'wp_enqueue_scripts', function () {
 	$at   = array_search( $slug, $keys, true );
 	$next = false !== $at && isset( $keys[ $at + 1 ] ) ? $keys[ $at + 1 ] : '';
 	$req  = elb_requirements();
+	$st0  = elb_module_status( $rec );
 
 	wp_enqueue_script( 'elba-progress', ELB_URL . 'assets/elba-progress.js', array(), ELB_VERSION, true );
 	wp_add_inline_script( 'elba-progress', 'window.ELBA=' . wp_json_encode( array(
@@ -309,6 +387,13 @@ add_action( 'wp_enqueue_scripts', function () {
 		'saved'    => isset( $rec['f'] ) && is_array( $rec['f'] ) ? (object) $rec['f'] : new stdClass(),
 		'visited'  => ! empty( $rec['v'] ),
 		'done'     => ! empty( $rec['done'] ) ? wp_date( 'F j, Y', (int) $rec['done'] ) : '',
+		'committed' => $st0['committed'] ? wp_date( 'F j, Y', $st0['committedAt'] ) : '',
+		'due'      => $st0['committed'] ? wp_date( 'F j, Y', $st0['dueAt'] ) : '',
+		'dueTs'    => $st0['dueAt'],
+		'needWk'   => $req['need_wk'],
+		'waitDays' => $req['wait_days'],
+		'verified' => elb_email_verified( $uid ),
+		'resend'   => elb_verify_resend_url(),
 		'badges'   => $j['badges'],
 		'needQ'    => $req['need_q'],
 		'needEx'   => $req['need_ex'],
@@ -317,6 +402,9 @@ add_action( 'wp_enqueue_scripts', function () {
 		'next'     => $next ? array( 'url' => elb_module_url( $next ), 'name' => elb_modules()[ $next ]['name'] ) : null,
 		'badgeOn'  => elb_badge_svg( $meta['n'], $meta['name'], 'done', 4, 88 ),
 		'badgeOff' => elb_badge_svg( $meta['n'], $meta['name'], 'new', 0, 88 ),
+		'badgeMid' => array_map( function ( $w ) use ( $meta ) {
+			return elb_badge_svg( $meta['n'], $meta['name'], 'committed', $w, 88 );
+		}, range( 0, (int) $req['need_wk'] ) ),
 	) ) . ';', 'before' );
 } );
 
@@ -374,6 +462,7 @@ function elb_dashboard_html( $uid ) {
 	$user  = $guest ? null : get_userdata( $uid );
 	$name  = $guest ? '' : ( $user->first_name ? $user->first_name : $user->display_name );
 	$join  = '#elba-join';
+	elb_refresh_badges( $uid );
 	$j     = elb_journey( $uid );
 	$mods  = elb_modules();
 	$total = count( $mods );
@@ -395,7 +484,7 @@ function elb_dashboard_html( $uid ) {
 				<div class="elba-meter" role="progressbar" aria-valuemin="0" aria-valuemax="<?php echo (int) $total; ?>" aria-valuenow="<?php echo (int) $j['badges']; ?>" aria-label="Badges earned">
 					<span style="width:<?php echo (int) $pct; ?>%"></span>
 				</div>
-				<p class="elba-dash-sub"><strong><?php echo (int) $j['badges']; ?> of <?php echo (int) $total; ?></strong> badges earned<?php if ( $guest ) : ?> · <a href="<?php echo esc_url( $join ); ?>">Create a free account</a> to save your answers and track your progress here<?php endif; ?></p>
+				<p class="elba-dash-sub"><strong><?php echo (int) $j['badges']; ?> of <?php echo (int) $total; ?></strong> badges earned<?php echo $j['committed'] ? ' · ' . (int) $j['committed'] . ' committed, badge on the way' : ''; ?><?php if ( $guest ) : ?> · <a href="<?php echo esc_url( $join ); ?>">Create a free account</a> to save your answers and track your progress here<?php endif; ?></p>
 			</div>
 			<ul class="elba-stats">
 				<li><b><?php echo (int) $j['started']; ?></b><span>modules started</span></li>
@@ -417,7 +506,7 @@ function elb_dashboard_html( $uid ) {
 						<?php if ( $guest ) : ?>
 							Open to everyone: read the summary, watch or listen, reflect, then pick your 30-day actions. With a free account your answers are saved and the badge lands here.
 						<?php elseif ( $st['started'] ) : ?>
-							<?php echo (int) $st['q']; ?> of <?php echo (int) $req['q']; ?> reflections answered · <?php echo (int) $st['ex']; ?> of <?php echo (int) $req['need_ex']; ?> actions picked<?php echo $st['ready'] ? ' · ready for your badge' : ''; ?>
+							<?php echo (int) $st['q']; ?> of <?php echo (int) $req['q']; ?> reflections answered · <?php echo (int) $st['ex']; ?> of <?php echo (int) $req['need_ex']; ?> actions picked<?php echo $st['ready'] ? ' · ready to commit' : ''; ?>
 						<?php else : ?>
 							Read the summary, watch or listen, reflect, then pick your 30-day actions.
 						<?php endif; ?>
@@ -428,6 +517,15 @@ function elb_dashboard_html( $uid ) {
 					<?php if ( $guest ) : ?>
 						<a class="elba-btn elba-btn-ghost" href="<?php echo esc_url( $join ); ?>">Create a free account</a>
 					<?php endif; ?>
+				</div>
+			</div>
+		<?php elseif ( $j['badges'] < $total ) : ?>
+			<div class="elba-next elba-next-all">
+				<div class="elba-next-art"><?php echo elb_capstone_svg( false, 72 ); // phpcs:ignore ?></div>
+				<div class="elba-next-body">
+					<p class="elba-eyebrow">Every module committed</p>
+					<p class="elba-next-title">Now live it: your badges arrive as your check-ins do.</p>
+					<p class="elba-next-line">Tick each module's weekly check-ins as you work your punchlists. Each badge lands <?php echo (int) $req['wait_days']; ?> days after you committed, once all <?php echo (int) $req['need_wk']; ?> check-ins are ticked.</p>
 				</div>
 			</div>
 		<?php else : ?>
@@ -452,12 +550,14 @@ function elb_dashboard_html( $uid ) {
 							?>
 							<li class="elba-b elba-b-<?php echo esc_attr( $st['state'] ); ?>">
 								<a href="<?php echo esc_url( elb_module_url( $slug ) ); ?>">
-									<?php echo elb_badge_svg( $m['n'], $m['name'], $st['state'], $st['steps'], 84 ); // phpcs:ignore ?>
+									<?php echo elb_badge_svg( $m['n'], $m['name'], $st['state'], 'committed' === $st['state'] ? $st['wk'] : $st['steps'], 84 ); // phpcs:ignore ?>
 									<span class="elba-b-name"><?php echo esc_html( $label ); ?></span>
 									<span class="elba-b-st">
 										<?php
 										if ( $st['done'] ) {
 											echo esc_html( 'Earned ' . wp_date( 'M j', $st['doneAt'] ) );
+										} elseif ( $st['committed'] ) {
+											echo esc_html( 'Committed · ' . min( $st['wk'], $req['need_wk'] ) . ' of ' . $req['need_wk'] . ' check-ins' );
 										} elseif ( $st['started'] ) {
 											echo esc_html( $st['steps'] . ' of 4 steps' );
 										} elseif ( $guest && $slug === $next ) {
@@ -485,11 +585,12 @@ function elb_dashboard_html( $uid ) {
 		<div class="elba-dash-foot">
 			<ul class="elba-legend" aria-label="Badge states">
 				<li><?php echo elb_badge_svg( 1, 'Example', 'done', 4, 26 ); // phpcs:ignore ?> Earned</li>
+				<li><?php echo elb_badge_svg( 1, 'Example', 'committed', 2, 26 ); // phpcs:ignore ?> Committed</li>
 				<li><?php echo elb_badge_svg( 1, 'Example', 'progress', 2, 26 ); // phpcs:ignore ?> In progress</li>
 				<li><?php echo elb_badge_svg( 1, 'Example', 'new', 0, 26 ); // phpcs:ignore ?> Not started</li>
 			</ul>
 			<p>
-				A badge unlocks when you've answered all <?php echo (int) $req['need_q']; ?> reflection questions and picked at least <?php echo (int) $req['need_ex']; ?> actions, then marked the module complete.
+				Answer all <?php echo (int) $req['need_q']; ?> reflection questions, pick at least <?php echo (int) $req['need_ex']; ?> actions and mark the module complete to commit to it. The badge follows when you've ticked all <?php echo (int) $req['need_wk']; ?> weekly check-ins, at least <?php echo (int) $req['wait_days']; ?> days after committing<?php echo $guest ? '' : ' (with your email confirmed)'; ?>.
 				<?php if ( $guest ) : ?>
 					Progress is saved with a free account, and your answers aren't shown to anyone else on the site. <a href="<?php echo esc_url( $join ); ?>">Create your account</a>
 				<?php else : ?>
@@ -528,6 +629,9 @@ add_filter( 'wp_privacy_personal_data_exporters', function ( $ex ) {
 					$items = array();
 					foreach ( (array) ( $rec['f'] ?? array() ) as $k => $v ) {
 						$items[] = array( 'name' => $k, 'value' => $v );
+					}
+					if ( ! empty( $rec['committed'] ) ) {
+						$items[] = array( 'name' => 'Committed', 'value' => wp_date( 'Y-m-d', (int) $rec['committed'] ) );
 					}
 					if ( ! empty( $rec['done'] ) ) {
 						$items[] = array( 'name' => 'Badge earned', 'value' => wp_date( 'Y-m-d', (int) $rec['done'] ) );

@@ -7,7 +7,7 @@
 
 	var K = 'elt:' + C.slug + ':';
 	var F = [].slice.call(R.querySelectorAll('[data-k]'));
-	var done = C.done;
+	var done = C.done, committed = C.committed, due = C.due;
 	var timer = null, inflight = false, again = false;
 
 	function val(e) { return e.type === 'checkbox' ? (e.checked ? '1' : '0') : e.value; }
@@ -80,6 +80,10 @@
 			tries = 0;
 			say('Saved to your account', 'ok');
 			if (j && typeof j.badges === 'number') { C.badges = j.badges; strip(); }
+			if (j && j.awarded && !done) {
+				done = today(); update();
+				card.classList.add('elba-pop');
+			}
 		}).catch(function (e) {
 			var code = e && e.code ? String(e.code) : '';
 			if (/nonce|forbidden|not_logged_in/.test(code)) {
@@ -130,7 +134,9 @@
 			if (/^q\d+$/.test(k) && e.value.trim() !== '') { q++; }
 			if (/^ex\d+$/.test(k) && e.checked) { ex++; }
 		});
-		return { q: q, ex: ex };
+		var wk = 0;
+		F.forEach(function (e) { if (/^wk\d+$/.test(e.dataset.k) && e.checked) { wk++; } });
+		return { q: q, ex: ex, wk: wk };
 	}
 	function item(ok, text, href) {
 		return '<li class="' + (ok ? 'ok' : '') + '"><span class="elba-tick" aria-hidden="true">' + (ok ? '✓' : '') + '</span>' +
@@ -142,21 +148,39 @@
 		if (done) {
 			card.innerHTML = '<div class="elba-finish-art">' + C.badgeOn + '</div><div class="elba-finish-body">' +
 				'<p class="elt-eyebrow">Badge earned</p><h2>' + esc(C.name) + ': complete</h2>' +
-				'<p>You finished this module on ' + esc(done) + '. Keep working your punchlist; your answers stay here whenever you want to look back.</p>' +
+				'<p>You earned this badge on ' + esc(done) + '. Keep working your punchlist; your answers stay here whenever you want to look back.</p>' +
 				'<p class="elba-finish-btns">' + (C.next ? '<a class="elba-btn" href="' + C.next.url + '">Next: ' + esc(C.next.name) + ' →</a>' : '') +
 				'<a class="elba-link" href="' + C.dash + '">See all your badges</a>' +
 				'<button type="button" class="elba-undo">Not finished after all? Undo</button></p></div>';
 			card.querySelector('.elba-undo').onclick = function () { mark(true); };
 			return;
 		}
+		if (committed) {
+			var wk = Math.min(c.wk, C.needWk), waited = Date.now() / 1000 >= C.dueTs;
+			var wkEl = R.querySelector('[data-k="wk1"]');
+			card.innerHTML = '<div class="elba-finish-art">' + C.badgeMid[wk] + '</div><div class="elba-finish-body">' +
+				'<p class="elt-eyebrow">Committed</p><h2>' + esc(C.name) + ': now live it</h2>' +
+				'<p>You committed on ' + esc(committed) + '. The badge follows once you\'ve put your actions to work:</p>' +
+				'<ul class="elba-reqs">' +
+				item(wk >= C.needWk, 'Tick all ' + C.needWk + ' weekly check-ins (' + wk + ' of ' + C.needWk + ')', wkEl ? '#elba-wk' : '') +
+				item(waited, waited ? C.waitDays + ' days of practice' : C.waitDays + ' days of practice: your badge can land from ' + esc(due), '') +
+				(C.verified ? '' : item(false, 'Confirm your email (<a href="' + C.resend + '">resend the link</a>)', '')) +
+				'</ul>' +
+				'<p class="elba-finish-btns">' + (C.next ? '<a class="elba-btn" href="' + C.next.url + '">Next: ' + esc(C.next.name) + ' →</a>' : '') +
+				'<a class="elba-link" href="' + C.dash + '">See all your badges</a>' +
+				'<button type="button" class="elba-undo">Not ready after all? Undo</button></p></div>';
+			if (wkEl && !wkEl.id) { wkEl.id = 'elba-wk'; }
+			card.querySelector('.elba-undo').onclick = function () { mark(true); };
+			return;
+		}
 		card.innerHTML = '<div class="elba-finish-art">' + C.badgeOff + '</div><div class="elba-finish-body">' +
-			'<p class="elt-eyebrow">Earn your badge</p><h2>Finish ' + esc(C.name) + '</h2>' +
+			'<p class="elt-eyebrow">Commit to it</p><h2>Finish ' + esc(C.name) + '</h2>' +
 			'<ul class="elba-reqs">' +
 			item(c.q >= C.needQ, 'Answer all ' + C.needQ + ' reflection questions (' + Math.min(c.q, C.needQ) + ' of ' + C.needQ + ')', '#elt-reflect') +
 			item(c.ex >= C.needEx, 'Pick at least ' + C.needEx + ' actions for the next 30 days (' + Math.min(c.ex, C.needEx) + ' of ' + C.needEx + ')', '#elt-act') +
 			'</ul>' +
 			'<p class="elba-finish-btns"><button type="button" class="elba-btn elba-mark' + (ready ? '' : ' elba-wait') + '"' + (ready ? '' : ' aria-disabled="true"') + '>Mark ' + esc(C.name) + ' complete</button>' +
-			'<span class="elba-finish-note">' + (ready ? 'Ready when you are.' : 'Your answers save as you go. The badge unlocks when both are done.') + '</span></p></div>';
+			'<span class="elba-finish-note">' + (ready ? 'Ready when you are. The badge follows after ' + C.waitDays + ' days of weekly check-ins.' : 'Your answers save as you go. You can commit when both are done.') + '</span></p></div>';
 		var b = card.querySelector('.elba-mark');
 		b.onclick = ready ? function () { mark(false); } : function () { nudge(c); };
 	}
@@ -168,7 +192,13 @@
 			return post(C.rest + '/complete', undo ? { undo: 1 } : {});
 		}).then(function (j) {
 			C.badges = j.badges;
-			done = undo ? '' : new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+			var st = (j && j.status) || {};
+			if (undo) { done = ''; committed = ''; }
+			else {
+				committed = committed || today();
+				if (st.dueAt) { C.dueTs = st.dueAt; due = new Date(st.dueAt * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }); }
+				if (st.done && !done) { done = today(); }
+			}
 			strip(); update();
 			if (!undo) { card.classList.add('elba-pop'); card.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 		}).catch(function (e) {
@@ -198,6 +228,7 @@
 			}, 900);
 		}
 	}
+	function today() { return new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }); }
 	function esc(s) { var d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; }
 
 	/* 6. Answers found in this browser from before signing in: keep them, or start clean. */

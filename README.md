@@ -16,7 +16,7 @@ Ship: see [RELEASING.md](RELEASING.md). Sites update only from tagged GitHub rel
 ## Progress and badges (0.2.0)
 
 - Members' module answers (the kit's `q1`–`q5`, `ex1`–`ex7`, `wk1`–`wk4` fields) are saved to user meta `elb_progress` through `POST /wp-json/elb/v1/progress/<slug>`; answers typed before signing up are carried over from the browser.
-- A module's badge unlocks when all reflection questions are answered and at least two actions are picked, and the member marks it complete (`.../<slug>/complete`, `{"undo":1}` reverses). Thresholds: filter `elb_requirements`.
+- Two tiers (0.4.0). **Committed**: all reflection questions answered, at least two actions picked, and the member marks it complete (`.../<slug>/complete`; `{"undo":1}` starts the module over). **Badge**: all four weekly check-ins (`wk1`–`wk4`) ticked, at least 28 days after committing, with a confirmed email. Awarded on the next save or page load once due. Badges earned before 0.4.0 are kept. Thresholds (`need_q`, `need_ex`, `need_wk`, `wait_days`): filter `elb_requirements`.
 - Members see their dashboard (`#elba-dash`) at the top of the Build page: badges by gear, totals, and where to pick up. Each module shows a journey strip and a finish card.
 - Users screen gets a "Build badges" column; Tools → Export/Erase Personal Data cover the answers.
 
@@ -29,3 +29,9 @@ Release notes for the site's features, a What's New page, and a "New" badge.
 - **`[el_whats_new_badge]`** (`days="45" label="New"`) shows the latest announced note's excerpt as a pill linking to it, until the visitor has opened What's New or the note is older than `days`. Menu links to the What's New page get an orange dot on the same rule.
 - "Seen" is kept in the visitor's browser (`localStorage` key `elw:seen`), so it works on cached pages. Purge the page cache after publishing a note so the badge picks it up.
 - On first admin load after the update, the plugin drafts the What's New page (`/whats-new/`), a help guide (`/build-progress-guide/`) and the first three notes. Nothing is published until you publish it.
+
+## Privacy, email confirmation, releases (0.4.0)
+
+- Answers kept in the browser (`elt:*` in localStorage) are cleared after logging out and when a different member (or a guest after a member) uses the browser. Answers typed as a guest are only added to an account after a Keep / Discard prompt. See `includes/privacy.php`.
+- New members confirm their email from the welcome message (`includes/verify.php`). Unconfirmed members keep reading and saving; after 7 days locked workbook downloads wait for confirmation, and badges always do. Accounts from before 0.4.0 count as confirmed.
+- Sites update only from tagged releases: see [RELEASING.md](RELEASING.md).
