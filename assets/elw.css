@@ -132,3 +132,22 @@ a.elw-has-new::after { content: ""; display: inline-block; width: 7px; height: 7
 	.elw .elw-card { padding: 20px; }
 	.elw .elw-body { padding-left: 20px; }
 }
+
+/* 0.3.2: screenshots open full size */
+.el-shot img { cursor: zoom-in; }
+.el-shot img:focus-visible { outline: 3px solid #ff6600; outline-offset: 3px; }
+.el-zoom { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; padding: 56px 16px 24px; background: rgba(20, 22, 25, .92); overflow: auto; cursor: zoom-out; }
+.el-zoom[hidden] { display: none; }
+.el-zoom figure { margin: auto; max-width: 100%; }
+.el-zoom img { display: block; max-width: min(100%, 1400px); max-height: calc(100vh - 120px); width: auto; height: auto; margin: 0 auto; border-radius: 6px; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); background: #fff; }
+.el-zoom figcaption { margin-top: 12px; color: #e9eaeb; font: 15px/1.5 Raleway, "Helvetica Neue", Arial, sans-serif; text-align: center; }
+.el-zoom-x { position: fixed; top: 12px; right: 14px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #fff; font-size: 30px; line-height: 44px; cursor: pointer; }
+.el-zoom-x:hover, .el-zoom-x:focus-visible { background: #ff6600; outline: none; }
+html.el-zoom-open { overflow: hidden; }
+/* On phones, let the full-size image be wider than the screen and scroll sideways, so its text is readable. */
+@media (max-width: 700px) {
+	.el-zoom { align-items: flex-start; justify-content: flex-start; padding: 64px 12px 24px; }
+	.el-zoom figure { margin: 0; }
+	.el-zoom img { max-width: none; max-height: none; width: auto; margin: 0; }
+	.el-zoom figcaption { position: sticky; left: 0; max-width: calc(100vw - 24px); text-align: left; }
+}
