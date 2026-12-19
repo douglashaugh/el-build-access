@@ -17,16 +17,44 @@
 
 defined( 'ABSPATH' ) || exit;
 
-/** The five gears and their modules, in curriculum order. */
+/**
+ * The five gears and their modules, in curriculum order: the one list of modules.
+ * Each gear: array( name, array( module slug => module name ), framework page slug ).
+ * The Build page's own script reads it too (window.ELB_GEARS, printed below), so a
+ * module is added or renamed here and nowhere else.
+ */
 function elb_gears() {
 	return apply_filters( 'elb_gears', array(
-		array( 'Heart of Leadership', array( 'optimism' => 'Optimism', 'trust' => 'Trust', 'courage' => 'Courage', 'humility' => 'Humility', 'love' => 'Love' ) ),
-		array( 'Team First', array( 'inspire' => 'Inspire', 'teach-and-learn' => 'Teach & Learn', 'elevate' => 'Elevate' ) ),
-		array( 'Evangelize', array( 'values' => 'Values', 'goals' => 'Goals', 'mission' => 'Mission' ) ),
-		array( 'Decisive Execution', array( 'resolute' => 'Resolute', 'drive-results' => 'Drive Results', 'agile' => 'Agile' ) ),
-		array( 'See Over the Horizon', array( 'engage' => 'Engage', 'challenge' => 'Challenge', 'anticipate' => 'Anticipate' ) ),
+		array( 'Heart of Leadership', array( 'optimism' => 'Optimism', 'trust' => 'Trust', 'courage' => 'Courage', 'humility' => 'Humility', 'love' => 'Love' ), 'framework-heart' ),
+		array( 'Team First', array( 'inspire' => 'Inspire', 'teach-and-learn' => 'Teach & Learn', 'elevate' => 'Elevate' ), 'framework-team-first' ),
+		array( 'Evangelize', array( 'values' => 'Values', 'goals' => 'Goals', 'mission' => 'Mission' ), 'framework-evangelize' ),
+		array( 'Decisive Execution', array( 'resolute' => 'Resolute', 'drive-results' => 'Drive Results', 'agile' => 'Agile' ), 'framework-decisive-execution' ),
+		array( 'See Over the Horizon', array( 'engage' => 'Engage', 'challenge' => 'Challenge', 'anticipate' => 'Anticipate' ), 'framework-over-the-horizon' ),
 	) );
 }
+
+/**
+ * The gears in the shape the Build page script uses:
+ * [ [ gear name, framework slug, [ [ module name, module slug ], … ] ], … ].
+ */
+function elb_gears_for_page() {
+	$out = array();
+	foreach ( elb_gears() as $g ) {
+		$mods = array();
+		foreach ( $g[1] as $slug => $name ) {
+			$mods[] = array( $name, $slug );
+		}
+		$out[] = array( $g[0], isset( $g[2] ) ? $g[2] : '', $mods );
+	}
+	return $out;
+}
+
+/* Before the page's own script runs; the same for every visitor, so safe on cached pages. */
+add_action( 'wp_head', function () {
+	if ( is_singular( 'page' ) && (int) get_queried_object_id() === elb_parent_id() ) {
+		wp_print_inline_script_tag( 'window.ELB_GEARS=' . wp_json_encode( elb_gears_for_page() ) . ';', array( 'id' => 'elb-gears-data' ) );
+	}
+}, 2 );
 
 /** slug => array( n, name, gear index ), in order. */
 function elb_modules() {
