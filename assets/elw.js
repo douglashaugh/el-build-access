@@ -39,3 +39,22 @@
 		}
 	});
 }());
+
+/* Help guides: build the "In this guide" list from the section headings. */
+(function () {
+	'use strict';
+	function go() {
+		var toc = document.querySelector('.el-guide-toc');
+		if (!toc) { return; }
+		var secs = [].slice.call(document.querySelectorAll('.el-guide-sec[id] > h2'));
+		if (!secs.length) { toc.hidden = true; return; }
+		var h = '<p>In this guide</p><ol>';
+		secs.forEach(function (s) {
+			var t = s.cloneNode(true), n = t.querySelector('.el-guide-n');
+			if (n) { n.parentNode.removeChild(n); }
+			h += '<li><a href="#' + s.parentNode.id + '">' + t.textContent.trim().replace(/</g, '&lt;') + '</a></li>';
+		});
+		toc.innerHTML = h + '</ol>';
+	}
+	if (document.readyState !== 'loading') { go(); } else { document.addEventListener('DOMContentLoaded', go); }
+}());

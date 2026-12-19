@@ -295,7 +295,7 @@ add_shortcode( 'el_whats_new', function ( $atts ) {
 						<time datetime="<?php echo esc_attr( get_the_date( 'c', $n ) ); ?>"><?php echo esc_html( get_the_date( 'M j, Y', $n ) ); ?></time>
 						<?php if ( $ver ) : ?><span class="elw-ver">v<?php echo esc_html( ltrim( $ver, 'vV' ) ); ?></span><?php endif; ?>
 					</div>
-					<div class="elw-body">
+					<div class="elw-body"><div class="elw-card">
 						<p class="elw-tags">
 							<span class="elw-unseen" hidden>New to you</span>
 							<?php foreach ( $kinds as $k => $label ) : ?>
@@ -307,7 +307,7 @@ add_shortcode( 'el_whats_new', function ( $atts ) {
 						<?php if ( $help ) : ?>
 							<p class="elw-help"><a class="elw-btn" href="<?php echo esc_url( $help['url'] ); ?>"><?php echo esc_html( $help['label'] ); ?> →</a></p>
 						<?php endif; ?>
-					</div>
+					</div></div>
 				</li>
 			<?php endforeach; ?>
 		</ol>
@@ -351,7 +351,7 @@ function elw_enqueue() {
 /** Load early on pages that use the shortcodes (no flash), and the small script everywhere for menu dots. */
 add_action( 'wp_enqueue_scripts', function () {
 	$post = get_post();
-	if ( is_singular() && $post && ( has_shortcode( $post->post_content, 'el_whats_new' ) || has_shortcode( $post->post_content, 'el_whats_new_badge' ) ) ) {
+	if ( is_singular() && $post && ( has_shortcode( $post->post_content, 'el_whats_new' ) || has_shortcode( $post->post_content, 'el_whats_new_badge' ) || false !== strpos( $post->post_content, 'el-guide' ) ) ) {
 		elw_enqueue();
 	} elseif ( is_front_page() ) {
 		elw_enqueue();
