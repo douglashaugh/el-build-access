@@ -244,7 +244,7 @@
 			tcard.innerHTML = '<div class="elba-test"><p class="elt-eyebrow">Step 5 · ' + esc(C.name) + ' test</p><h2>' + qs.length + ' questions</h2>' +
 				'<p>Choose one answer for each. ' + j.pass + ' right to pass.</p><form class="elba-test-form">' +
 				qs.map(function (q, i) {
-					return '<fieldset class="elba-q"><legend><span class="elba-q-n">' + (i + 1) + '</span>' + esc(q.q) + '</legend>' +
+					return '<fieldset class="elba-q"><legend><span class="elba-q-n">' + (i + 1) + '</span><span class="elba-q-t">' + esc(q.q) + '</span></legend>' +
 						q.options.map(function (o, k) {
 							return '<label><input type="radio" name="q' + q.id + '" value="' + k + '" required> <span>' + esc(o) + '</span></label>';
 						}).join('') + '</fieldset>';

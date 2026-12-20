@@ -396,8 +396,8 @@
 .elba-test { width: 100%; }
 .elba-test-form { margin-top: 10px; }
 .elba-q { margin: 0 0 18px; padding: 14px 16px; border: 1px solid #e6e6e6; border-radius: 10px; background: #fff; }
-.elba-q legend { padding: 0 6px; font-weight: 600; font-size: 16px; line-height: 1.45; }
-.elba-q-n { display: inline-block; min-width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; background: #ff6600; color: #fff; font-size: 13px; line-height: 24px; text-align: center; }
+.elba-q legend { display: flex; gap: 10px; align-items: flex-start; padding: 0 6px; font-weight: 600; font-size: 16px; line-height: 1.45; }
+.elba-q .elba-q-n { display: inline-flex; flex: 0 0 26px; align-items: center; justify-content: center; box-sizing: border-box; width: 26px !important; height: 26px !important; min-width: 26px; margin: 0; padding: 0; border-radius: 50%; background: #ff6600; color: #fff; font-size: 13px; font-weight: 700; line-height: 1; text-align: center; }
 .elba-q label { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 15px; line-height: 1.45; }
 .elba-q label:hover { background: #fff3ec; }
 .elba-q input { margin-top: 3px; accent-color: #ff6600; }
@@ -410,3 +410,4 @@
 .elba-star-hint { margin: 10px 0 0; font-size: 14px; color: #5b5f63; }
 .elba-star-hint a { color: #b84a00; font-weight: 600; }
 .elba-b-test { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px; background: #2c3036; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .02em; }
+.elba-q-t { flex: 1 1 auto; min-width: 0; }
