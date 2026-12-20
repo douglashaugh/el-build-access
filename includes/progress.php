@@ -580,7 +580,7 @@ function elb_dashboard_html( $uid ) {
 				</div>
 				<p class="elba-dash-sub"><strong><?php echo (int) $j['badges']; ?> of <?php echo (int) $total; ?></strong> badges earned<?php echo $j['committed'] ? ' · ' . (int) $j['committed'] . ' committed, badge on the way' : ''; ?><?php echo $j['tested'] ? ' · ' . (int) $j['tested'] . ' tested' : ''; ?><?php echo $ready ? ' · <a href="' . esc_url( elb_module_url( array_key_first( $ready ) ) . '#elba-test' ) . '">' . count( $ready ) . ( 1 === count( $ready ) ? ' test' : ' tests' ) . ' ready</a>' : ''; // phpcs:ignore ?><?php if ( $guest ) : ?> · <a href="<?php echo esc_url( $join ); ?>">Create a free account</a> to save your answers and track your progress here<?php endif; ?></p>
 				<?php if ( ! $guest ) : ?>
-					<p class="elba-dash-print"><a href="<?php echo esc_url( elb_print_url( 'curriculum' ) ); ?>" target="_blank" rel="noopener">Print your curriculum report</a><?php echo $j['badges'] >= $total ? '' : ' <span>(fills in as you earn badges)</span>'; ?><?php if ( $j['badges'] ) : ?> · <a href="#" class="elba-share-go" data-what="curriculum">Share your badges</a><?php endif; ?></p>
+					<p class="elba-dash-print elba-menu"><a class="elba-mbtn" href="<?php echo esc_url( elb_print_url( 'curriculum' ) ); ?>" target="_blank" rel="noopener">Print curriculum report</a><?php if ( $j['badges'] ) : ?><a href="#" class="elba-mbtn elba-share-go" data-what="curriculum">Share your badges</a><?php endif; ?><?php echo $j['badges'] >= $total ? '' : '<span>Fills in as you earn badges</span>'; ?></p>
 				<?php endif; ?>
 			</div>
 			<ul class="elba-stats">

@@ -190,8 +190,8 @@
 				'<p>You earned this badge on ' + esc(done) + '. Keep working your punchlist; your answers stay here whenever you want to look back.</p>' +
 				starHint() + printLine() +
 				'<p class="elba-finish-btns">' + (C.next ? '<a class="elba-btn" href="' + C.next.url + '">Next: ' + esc(C.next.name) + ' →</a>' : '') +
-				'<a class="elba-link" href="' + C.dash + '">See all your badges</a>' +
-				'<button type="button" class="elba-undo">Not finished after all? Undo</button></p></div>';
+				'<a class="elba-mbtn" href="' + C.dash + '">See all your badges</a>' +
+				'<button type="button" class="elba-undo elba-mbtn elba-mbtn-quiet">Undo badge</button></p></div>';
 			card.querySelector('.elba-undo').onclick = function () { mark(true); };
 			return;
 		}
@@ -208,8 +208,8 @@
 				starHint() + printLine() +
 				(C.remind ? '' : '<p class="elba-remind-hint">Want a nudge each week? <a href="' + C.remindUrl + '">Help me stay on track</a></p>') +
 				'<p class="elba-finish-btns">' + (C.next ? '<a class="elba-btn" href="' + C.next.url + '">Next: ' + esc(C.next.name) + ' →</a>' : '') +
-				'<a class="elba-link" href="' + C.dash + '">See all your badges</a>' +
-				'<button type="button" class="elba-undo">Not ready after all? Undo</button></p></div>';
+				'<a class="elba-mbtn" href="' + C.dash + '">See all your badges</a>' +
+				'<button type="button" class="elba-undo elba-mbtn elba-mbtn-quiet">Undo commitment</button></p></div>';
 			if (wkEl && !wkEl.id) { wkEl.id = 'elba-wk'; }
 			card.querySelector('.elba-undo').onclick = function () { mark(true); };
 			return;
@@ -235,10 +235,10 @@
 	/* Printable Progress Tracker, or the Badge Report once the module is complete. */
 	function complete() { return !!done && (tested() || !testOpen()); }
 	function printLine() {
-		return '<p class="elba-print"><a href="' + esc(C.print) + '" class="elba-print-go">' +
-			(complete() ? 'Print your badge report' : 'Print your progress tracker') + '</a>' +
-			'<span> · <a href="' + esc(C.printAll) + '" target="_blank" rel="noopener">curriculum report</a></span>' +
-			(done && window.ELBA_SHARE ? ' · <a href="#" class="elba-share-go" data-what="' + esc(C.slug) + '">Share your badge</a>' : '') + '</p>';
+		return '<p class="elba-print elba-menu">' +
+			'<a href="' + esc(C.print) + '" class="elba-mbtn elba-print-go">' + (complete() ? 'Print your badge report' : 'Print your progress tracker') + '</a>' +
+			'<a href="' + esc(C.printAll) + '" class="elba-mbtn" target="_blank" rel="noopener">Curriculum report</a>' +
+			(done && window.ELBA_SHARE ? '<a href="#" class="elba-mbtn elba-share-go" data-what="' + esc(C.slug) + '">Share your badge</a>' : '') + '</p>';
 	}
 	function wirePrint(el) {
 		var a = el.querySelector('.elba-print-go');

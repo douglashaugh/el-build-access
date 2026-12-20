@@ -84,3 +84,10 @@ Release notes for the site's features, a What's New page, and a "New" badge.
   - **Test questions**.
   - **Settings**: the old Settings → Build Access address redirects here.
 - Rewrite rules now heal themselves. If a plugin route is missing from the saved rules, they are flushed again, at most once a minute. After 0.8.0's update, /build-print/ needed a manual Settings → Permalinks visit on live.
+
+## 0.9.1
+
+- Module pages:
+  - the five step buttons fit on one line once Step 5 is added;
+  - the badge card's print, curriculum report, share, "see all your badges" and undo links are now buttons in the page's own uppercase style.
+- Dashboard: Print and Share are compact outline buttons.
