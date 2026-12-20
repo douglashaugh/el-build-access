@@ -165,6 +165,7 @@
 				item(wk >= C.needWk, 'Tick all ' + C.needWk + ' weekly check-ins (' + wk + ' of ' + C.needWk + ')', wkEl ? '#elba-wk' : '') +
 				(C.verified ? '' : item(false, 'Confirm your email (<a href="' + C.resend + '">resend the link</a>)', '')) +
 				'</ul>' +
+				(C.remind ? '' : '<p class="elba-remind-hint">Want a nudge each week? <a href="' + C.remindUrl + '">Help me stay on track</a></p>') +
 				'<p class="elba-finish-btns">' + (C.next ? '<a class="elba-btn" href="' + C.next.url + '">Next: ' + esc(C.next.name) + ' →</a>' : '') +
 				'<a class="elba-link" href="' + C.dash + '">See all your badges</a>' +
 				'<button type="button" class="elba-undo">Not ready after all? Undo</button></p></div>';

@@ -416,6 +416,8 @@ add_action( 'wp_enqueue_scripts', function () {
 		'needWk'   => $req['need_wk'],
 		'verified' => elb_email_verified( $uid ),
 		'resend'   => elb_verify_resend_url(),
+		'remind'   => elb_remind_on( $uid ),
+		'remindUrl' => elb_build_url() . '#elba-remind',
 		'badges'   => $j['badges'],
 		'needQ'    => $req['need_q'],
 		'needEx'   => $req['need_ex'],
@@ -604,6 +606,8 @@ function elb_dashboard_html( $uid ) {
 			</div>
 		</div>
 
+		<?php echo elb_remind_panel_html( $uid ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+
 		<div class="elba-dash-foot">
 			<ul class="elba-legend" aria-label="Badge states">
 				<li><?php echo elb_badge_svg( 1, 'Example', 'done', 4, 26 ); // phpcs:ignore ?> Earned</li>
@@ -660,6 +664,7 @@ add_filter( 'wp_privacy_personal_data_exporters', function ( $ex ) {
 					}
 					$data[] = array( 'group_id' => 'elb-build', 'group_label' => 'Build modules', 'item_id' => 'elb-' . $slug, 'data' => $items );
 				}
+				$data[] = array( 'group_id' => 'elb-build-settings', 'group_label' => 'Build settings', 'item_id' => 'elb-remind', 'data' => array( array( 'name' => 'Weekly reminder emails', 'value' => elb_remind_on( $user->ID ) ? 'On' : 'Off' ) ) );
 			}
 			return array( 'data' => $data, 'done' => true );
 		},
@@ -671,9 +676,10 @@ add_filter( 'wp_privacy_personal_data_erasers', function ( $er ) {
 		'eraser_friendly_name' => 'Build answers and badges',
 		'callback'             => function ( $email ) {
 			$user = get_user_by( 'email', $email );
-			$had  = $user && elb_progress_get( $user->ID );
+			$had  = $user && ( elb_progress_get( $user->ID ) || elb_remind_on( $user->ID ) );
 			if ( $had ) {
 				delete_user_meta( $user->ID, 'elb_progress' );
+				elb_remind_set( $user->ID, false );
 			}
 			return array( 'items_removed' => (bool) $had, 'items_retained' => false, 'messages' => array(), 'done' => true );
 		},

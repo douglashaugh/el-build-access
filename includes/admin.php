@@ -24,6 +24,16 @@ add_action( 'admin_post_elb_save', function () {
 	exit;
 } );
 
+add_action( 'admin_post_elb_remind_test', function () {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( 'Not allowed.' );
+	}
+	check_admin_referer( 'elb_remind_test' );
+	$sent = elb_remind_send( get_current_user_id() );
+	wp_safe_redirect( admin_url( 'options-general.php?page=el-build-access&remind_test=' . ( $sent ? 'sent' : 'none' ) . '#elb-remind' ) );
+	exit;
+} );
+
 add_action( 'admin_post_elb_workbooks', function () {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		wp_die( 'Not allowed.' );
@@ -86,6 +96,25 @@ function elb_admin_page() {
 			<h2>Emails</h2>
 			<label><input type="checkbox" name="notify_admin" value="1" <?php checked( $s['notify_admin'] ); ?>> Email the site admin when someone creates an account</label>
 			<?php submit_button( 'Save' ); ?>
+		</form>
+
+		<h2 id="elb-remind">Weekly reminders</h2>
+		<?php
+		$remind_n = new WP_User_Query( array( 'meta_key' => 'elb_remind', 'meta_value' => '1', 'count_total' => true, 'number' => 1, 'fields' => 'ID' ) );
+		$test     = isset( $_GET['remind_test'] ) ? sanitize_key( $_GET['remind_test'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		$next_run = wp_next_scheduled( 'elb_reminders_tick' );
+		?>
+		<p>Members can opt in to a weekly email from their dashboard (<em>Help me stay on track</em>). <strong><?php echo (int) $remind_n->get_total(); ?></strong> member(s) have it on.
+			Next check: <?php echo $next_run ? esc_html( wp_date( 'M j, H:i', $next_run ) ) : 'not scheduled'; ?>.</p>
+		<?php if ( 'sent' === $test ) : ?>
+			<p class="notice notice-success" style="padding:8px 12px">A reminder was sent to your own email address.</p>
+		<?php elseif ( 'none' === $test ) : ?>
+			<p class="notice notice-warning" style="padding:8px 12px">Nothing sent: your account has no module that is committed but not yet earned. Commit to a module first.</p>
+		<?php endif; ?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<input type="hidden" name="action" value="elb_remind_test">
+			<?php wp_nonce_field( 'elb_remind_test' ); ?>
+			<?php submit_button( 'Send me a reminder now', 'secondary', 'submit', false ); ?>
 		</form>
 
 		<h2>Visitor addresses</h2>

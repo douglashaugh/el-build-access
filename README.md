@@ -35,3 +35,11 @@ Release notes for the site's features, a What's New page, and a "New" badge.
 - Answers kept in the browser (`elt:*` in localStorage) are cleared after logging out and when a different member (or a guest after a member) uses the browser. Answers typed as a guest are only added to an account after a Keep / Discard prompt. See `includes/privacy.php`.
 - New members confirm their email from the welcome message (`includes/verify.php`). Unconfirmed members keep reading and saving; after 7 days locked workbook downloads wait for confirmation, and badges always do. Accounts from before 0.4.0 count as confirmed.
 - Sites update only from tagged releases: see [RELEASING.md](RELEASING.md).
+
+## Help me stay on track (0.5.0)
+
+- Opt-in weekly reminder emails, off by default. Members turn them on or off in the **Help me stay on track** panel on their dashboard; a committed module's card links there.
+- Once a week (counted from when they opted in), a member with modules committed to but not yet earned gets one email listing each module, how many of its weekly check-ins are ticked, and a link to them (`<module>/#elba-wk`). Nothing is sent when no module is waiting, or until the email is confirmed.
+- Every email has a one-click stop link (`?elb_remind_stop=<id>&k=<hmac>`, no login needed) and a `List-Unsubscribe` header.
+- WP-cron runs `elb_reminders_tick` hourly and handles up to 50 members a run. User meta: `elb_remind`, `elb_remind_last`. The setting is included in the personal-data export and cleared by the eraser.
+- Settings → Build Access → **Weekly reminders** shows how many members opted in and has **Send me a reminder now** for testing (commit to a module on your own account first).

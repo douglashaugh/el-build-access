@@ -376,3 +376,14 @@
 .elba-verify.ok { background: #effaf1; border-color: #b7e1c0; }
 .elba-verify a { color: #b84a00; font-weight: 600; }
 .elba-verify-sent { display: block; margin-top: 4px; color: #555; }
+
+/* Help me stay on track (0.5.0) */
+.elba-remind { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 18px 0; padding: 16px 18px; border-radius: 10px; background: #fff8f3; border: 1px solid #f5d2bd; }
+.elba-remind.on { background: #f7f7f7; border-color: #e2e2e2; }
+.elba-remind-body { flex: 1 1 320px; }
+.elba-remind-body .elba-eyebrow { margin: 0 0 4px; }
+.elba-remind-line { margin: 0; font-size: 15px; line-height: 1.5; }
+.elba-remind-msg { margin: 8px 0 0; font-size: 14px; font-weight: 600; color: #8a3a00; }
+.elba-remind-form { margin: 0; }
+.elba-remind-hint { margin: 10px 0 0; font-size: 14px; }
+.elba-remind-hint a { color: #b84a00; font-weight: 600; }
