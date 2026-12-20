@@ -7,6 +7,13 @@
 
 	var K = 'elt:' + C.slug + ':';
 	var F = [].slice.call(R.querySelectorAll('[data-k]'));
+	/* Reminder emails link to #elba-wk: give the first weekly check-in that id now and scroll to it. */
+	(function () {
+		var w1 = R.querySelector('[data-k="wk1"]');
+		if (!w1) { return; }
+		if (!w1.id) { w1.id = 'elba-wk'; }
+		if (location.hash === '#elba-wk') { setTimeout(function () { w1.scrollIntoView({ block: 'center' }); }, 0); }
+	})();
 	var done = C.done, committed = C.committed;
 	var timer = null, inflight = false, again = false;
 
