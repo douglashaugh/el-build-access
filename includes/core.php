@@ -17,6 +17,7 @@ function elb_settings() {
 		'parent_slug'  => 'build',
 		'open_slugs'   => array( 'optimism' ),
 		'notify_admin' => false,
+		'tests_on'     => false,
 	);
 	$saved = get_option( 'elb_settings', array() );
 	$s     = wp_parse_args( is_array( $saved ) ? $saved : array(), $defaults );

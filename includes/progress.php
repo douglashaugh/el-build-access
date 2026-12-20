@@ -115,6 +115,7 @@ function elb_module_status( $rec ) {
 	$done        = ! empty( $rec['done'] );
 	$committedAt = ! empty( $rec['committed'] ) ? (int) $rec['committed'] : ( $done ? (int) $rec['done'] : 0 );
 	$committed   = $committedAt > 0;
+	$tested      = $done && ! empty( $rec['tested'] );
 	// Four checkpoints to commit: opened, reflected, chose actions, committed.
 	$steps = ( $started ? 1 : 0 ) + ( $c['q'] >= $req['need_q'] ? 1 : 0 ) + ( $c['ex'] >= $req['need_ex'] ? 1 : 0 ) + ( $committed ? 1 : 0 );
 	return array(
@@ -127,8 +128,11 @@ function elb_module_status( $rec ) {
 		'committedAt' => $committedAt,
 		'done'        => $done,
 		'doneAt'      => $done ? (int) $rec['done'] : 0,
+		'tested'      => $tested,
+		'testedAt'    => $tested ? (int) $rec['tested'] : 0,
+		'level'       => $tested ? 3 : ( $done ? 2 : ( $committed ? 1 : 0 ) ), // stars
 		'steps'       => $steps,
-		'state'       => $done ? 'done' : ( $committed ? 'committed' : ( $started ? 'progress' : 'new' ) ),
+		'state'       => $tested ? 'tested' : ( $done ? 'done' : ( $committed ? 'committed' : ( $started ? 'progress' : 'new' ) ) ),
 	);
 }
 
@@ -169,12 +173,13 @@ function elb_refresh_badges( $uid ) {
 /** Totals across the journey. */
 function elb_journey( $user_id ) {
 	$p   = elb_progress_get( $user_id );
-	$out = array( 'mods' => array(), 'badges' => 0, 'committed' => 0, 'started' => 0, 'q' => 0, 'ex' => 0, 'last' => '', 'lastAt' => 0 );
+	$out = array( 'mods' => array(), 'badges' => 0, 'tested' => 0, 'committed' => 0, 'started' => 0, 'q' => 0, 'ex' => 0, 'last' => '', 'lastAt' => 0 );
 	foreach ( elb_modules() as $slug => $meta ) {
 		$rec = isset( $p[ $slug ] ) ? $p[ $slug ] : array();
 		$st  = elb_module_status( $rec );
 		$out['mods'][ $slug ] = $st;
 		$out['badges']       += $st['done'] ? 1 : 0;
+		$out['tested']       += $st['tested'] ? 1 : 0;
 		$out['committed']    += $st['committed'] && ! $st['done'] ? 1 : 0;
 		$out['started']      += $st['started'] ? 1 : 0;
 		$out['q']            += $st['q'];
@@ -225,39 +230,70 @@ function elb_gear_path() {
 	return $d;
 }
 
+/** A five-point star centred on $cx,$cy with outer radius $r, as an SVG path. */
+function elb_star_path( $cx, $cy, $r ) {
+	$pts = array();
+	for ( $i = 0; $i < 10; $i++ ) {
+		$a     = -M_PI / 2 + $i * M_PI / 5;
+		$rr    = $i % 2 ? $r * 0.45 : $r;
+		$pts[] = round( $cx + $rr * cos( $a ), 2 ) . ' ' . round( $cy + $rr * sin( $a ), 2 );
+	}
+	return 'M' . implode( 'L', $pts ) . 'Z';
+}
+
 /**
- * One badge. $state: done | committed | progress | new.
+ * One badge: the gear, plus a row of three stars under it for the badge level
+ * (1 Committed, 2 Earned, 3 Tested). Every state uses the same size so the wall lines up.
+ * $state: tested | done | committed | progress | new.
  * $steps: 0–4 checkpoints for progress; for committed, weekly check-ins ticked (0–4).
  */
 function elb_badge_svg( $n, $name, $state, $steps = 0, $size = 96 ) {
+	$level = array( 'tested' => 3, 'done' => 2, 'committed' => 1 )[ $state ] ?? 0;
 	if ( 'committed' === $state ) {
-		return elb_badge_committed_svg( $n, $name, $steps, $size );
+		list( $label, $inner ) = elb_badge_committed_parts( $n, $name, $steps );
+	} else {
+		list( $label, $inner ) = elb_badge_parts( $n, $name, $state, $steps );
 	}
-	$label = $name . ': ' . ( 'done' === $state ? 'badge earned' : ( 'progress' === $state ? 'in progress, ' . $steps . ' of 4 steps' : 'not started' ) );
-	$gear  = elb_gear_path();
-	$circ  = 2 * M_PI * 31;
-	$arc   = '';
+	$stars = '';
+	foreach ( array( 36, 50, 64 ) as $i => $x ) {
+		$on     = $i < $level;
+		$stars .= '<path d="' . elb_star_path( $x, 110, 6.2 ) . '" fill="' . ( $on ? '#ff6600' : '#fff' ) . '" stroke="' . ( $on ? '#ff6600' : ( $level ? '#f5b48a' : '#dfe2e5' ) ) . '" stroke-width="1.4" stroke-linejoin="round"/>';
+	}
+	if ( $level ) {
+		$label .= ', ' . $level . ' of 3 stars';
+	}
+	return '<svg class="elba-badge-art" viewBox="0 0 100 118" width="' . (int) $size . '" height="' . (int) round( $size * 1.18 ) . '" role="img" aria-label="' . esc_attr( $label ) . '">' . $inner . $stars . '</svg>';
+}
+
+/** Label and gear drawing for every state but committed. */
+function elb_badge_parts( $n, $name, $state, $steps ) {
+	$earned = 'done' === $state || 'tested' === $state;
+	$label  = $name . ': ' . ( 'tested' === $state ? 'badge earned and tested' : ( 'done' === $state ? 'badge earned' : ( 'progress' === $state ? 'in progress, ' . $steps . ' of 4 steps' : 'not started' ) ) );
+	$gear   = elb_gear_path();
+	$circ   = 2 * M_PI * 31;
+	$arc    = '';
 	if ( 'progress' === $state && $steps > 0 ) {
 		$len = round( $circ * min( 4, $steps ) / 4, 2 );
 		$arc = '<circle cx="50" cy="50" r="31" fill="none" stroke="#ff6600" stroke-width="4" stroke-linecap="round" stroke-dasharray="' . $len . ' ' . round( $circ, 2 ) . '" transform="rotate(-90 50 50)"/>';
 	}
-	$num = '<text x="50" y="' . ( 'done' === $state ? '50' : '57' ) . '" text-anchor="middle" font-family="Oswald, Arial Narrow, sans-serif" font-weight="700" font-size="' . ( 'done' === $state ? '22' : '24' ) . '" fill="' . ( 'done' === $state ? '#fff' : ( 'progress' === $state ? '#2b2b2b' : '#a3a8ad' ) ) . '">' . (int) $n . '</text>';
-	if ( 'done' === $state ) {
+	$num = '<text x="50" y="' . ( $earned ? '50' : '57' ) . '" text-anchor="middle" font-family="Oswald, Arial Narrow, sans-serif" font-weight="700" font-size="' . ( $earned ? '22' : '24' ) . '" fill="' . ( $earned ? '#fff' : ( 'progress' === $state ? '#2b2b2b' : '#a3a8ad' ) ) . '">' . (int) $n . '</text>';
+	if ( $earned ) {
 		$num .= '<path d="M40 60l7 7 14-15" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
-		$body = '<path d="' . $gear . '" fill="#ff6600"/><circle cx="50" cy="50" r="31" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>';
+		// Tested: a darker ring inside the gear, so three-star badges read differently at a glance.
+		$body = '<path d="' . $gear . '" fill="#ff6600"/><circle cx="50" cy="50" r="31" fill="none" stroke="' . ( 'tested' === $state ? '#2c3036' : '#fff' ) . '" stroke-opacity="' . ( 'tested' === $state ? '.85' : '.55' ) . '" stroke-width="' . ( 'tested' === $state ? '3.5' : '2' ) . '"/>';
 	} elseif ( 'progress' === $state ) {
 		$body = '<path d="' . $gear . '" fill="#fff3ec" stroke="#ff6600" stroke-width="2.5"/><circle cx="50" cy="50" r="31" fill="#fff" stroke="#f5d2bd" stroke-width="4"/>' . $arc;
 	} else {
 		$body = '<path d="' . $gear . '" fill="#f3f4f5" stroke="#c9cdd1" stroke-width="2" stroke-dasharray="4 3"/><circle cx="50" cy="50" r="31" fill="#fff" stroke="#dfe2e5" stroke-width="2"/>';
 	}
-	return '<svg class="elba-badge-art" viewBox="0 0 100 100" width="' . (int) $size . '" height="' . (int) $size . '" role="img" aria-label="' . esc_attr( $label ) . '">' . $body . $num . '</svg>';
+	return array( $label, $body . $num );
 }
 
 /**
  * A committed module: an orange-outlined gear with a solid ring, and four dots for
  * the weekly check-ins (filled as they are ticked). Clearly on its way, not yet earned.
  */
-function elb_badge_committed_svg( $n, $name, $wk, $size = 96 ) {
+function elb_badge_committed_parts( $n, $name, $wk ) {
 	$need = (int) elb_requirements()['need_wk'];
 	$wk   = max( 0, min( $need, (int) $wk ) );
 	$dots = '';
@@ -265,11 +301,13 @@ function elb_badge_committed_svg( $n, $name, $wk, $size = 96 ) {
 		$x     = 50 + ( $i - ( $need - 1 ) / 2 ) * 9;
 		$dots .= '<circle cx="' . round( $x, 1 ) . '" cy="66" r="3.2" fill="' . ( $i < $wk ? '#ff6600' : '#fff' ) . '" stroke="#ff6600" stroke-width="1.6"/>';
 	}
-	return '<svg class="elba-badge-art" viewBox="0 0 100 100" width="' . (int) $size . '" height="' . (int) $size . '" role="img" aria-label="' . esc_attr( $name . ': committed, ' . $wk . ' of ' . $need . ' weekly check-ins' ) . '">'
-		. '<path d="' . elb_gear_path() . '" fill="#ffe3d1" stroke="#ff6600" stroke-width="2.5"/>'
+	return array(
+		$name . ': committed, ' . $wk . ' of ' . $need . ' weekly check-ins',
+		'<path d="' . elb_gear_path() . '" fill="#ffe3d1" stroke="#ff6600" stroke-width="2.5"/>'
 		. '<circle cx="50" cy="50" r="31" fill="#fff" stroke="#ff6600" stroke-width="4"/>'
 		. '<text x="50" y="54" text-anchor="middle" font-family="Oswald, Arial Narrow, sans-serif" font-weight="700" font-size="24" fill="#b84a00">' . (int) $n . '</text>'
-		. $dots . '</svg>';
+		. $dots,
+	);
 }
 
 /** The capstone badge: all 17 modules. */
@@ -359,6 +397,7 @@ function elb_rest_complete( WP_REST_Request $req ) {
 	if ( $req->get_param( 'undo' ) ) {
 		$rec['done']      = 0;
 		$rec['committed'] = 0;
+		unset( $rec['tested'], $rec['testFail'] );
 	} else {
 		$st = elb_module_status( $rec );
 		if ( ! $st['ready'] ) {
@@ -425,6 +464,9 @@ add_action( 'wp_enqueue_scripts', function () {
 		'dash'     => elb_dashboard_url(),
 		'next'     => $next ? array( 'url' => elb_module_url( $next ), 'name' => elb_modules()[ $next ]['name'] ) : null,
 		'badgeOn'  => elb_badge_svg( $meta['n'], $meta['name'], 'done', 4, 88 ),
+		'badgeTested' => elb_badge_svg( $meta['n'], $meta['name'], 'tested', 4, 88 ),
+		'test'     => elb_test_state( $rec, $slug, $uid ),
+		'testRest' => esc_url_raw( rest_url( 'elb/v1/test/' . $slug ) ),
 		'badgeOff' => elb_badge_svg( $meta['n'], $meta['name'], 'new', 0, 88 ),
 		'badgeMid' => array_map( function ( $w ) use ( $meta ) {
 			return elb_badge_svg( $meta['n'], $meta['name'], 'committed', $w, 88 );
@@ -578,7 +620,9 @@ function elb_dashboard_html( $uid ) {
 									<span class="elba-b-name"><?php echo esc_html( $label ); ?></span>
 									<span class="elba-b-st">
 										<?php
-										if ( $st['done'] ) {
+										if ( $st['tested'] ) {
+											echo esc_html( 'Tested ' . wp_date( 'M j', $st['testedAt'] ) );
+										} elseif ( $st['done'] ) {
 											echo esc_html( 'Earned ' . wp_date( 'M j', $st['doneAt'] ) );
 										} elseif ( $st['committed'] ) {
 											echo esc_html( 'Committed · ' . min( $st['wk'], $req['need_wk'] ) . ' of ' . $req['need_wk'] . ' check-ins' );
@@ -610,13 +654,16 @@ function elb_dashboard_html( $uid ) {
 
 		<div class="elba-dash-foot">
 			<ul class="elba-legend" aria-label="Badge states">
-				<li><?php echo elb_badge_svg( 1, 'Example', 'done', 4, 26 ); // phpcs:ignore ?> Earned</li>
-				<li><?php echo elb_badge_svg( 1, 'Example', 'committed', 2, 26 ); // phpcs:ignore ?> Committed</li>
-				<li><?php echo elb_badge_svg( 1, 'Example', 'progress', 2, 26 ); // phpcs:ignore ?> In progress</li>
-				<li><?php echo elb_badge_svg( 1, 'Example', 'new', 0, 26 ); // phpcs:ignore ?> Not started</li>
+				<?php if ( elb_tests_on() ) : ?>
+					<li><?php echo elb_badge_svg( 1, 'Example', 'tested', 4, 30 ); // phpcs:ignore ?> Tested ★★★</li>
+				<?php endif; ?>
+				<li><?php echo elb_badge_svg( 1, 'Example', 'done', 4, 30 ); // phpcs:ignore ?> Earned ★★</li>
+				<li><?php echo elb_badge_svg( 1, 'Example', 'committed', 2, 30 ); // phpcs:ignore ?> Committed ★</li>
+				<li><?php echo elb_badge_svg( 1, 'Example', 'progress', 2, 30 ); // phpcs:ignore ?> In progress</li>
+				<li><?php echo elb_badge_svg( 1, 'Example', 'new', 0, 30 ); // phpcs:ignore ?> Not started</li>
 			</ul>
 			<p>
-				Answer all <?php echo (int) $req['need_q']; ?> reflection questions, pick at least <?php echo (int) $req['need_ex']; ?> actions and mark the module complete to commit to it. The badge follows when you've ticked all <?php echo (int) $req['need_wk']; ?> weekly check-ins, at your own pace<?php echo $guest ? '' : ' (with your email confirmed)'; ?>.
+				Each badge has up to three stars. One when you commit: answer all <?php echo (int) $req['need_q']; ?> reflection questions, pick at least <?php echo (int) $req['need_ex']; ?> actions and mark the module complete. Two when you've earned it: tick all <?php echo (int) $req['need_wk']; ?> weekly check-ins, at your own pace<?php echo $guest ? '' : ' (with your email confirmed)'; ?>.<?php if ( elb_tests_on() ) : ?> Three when you pass its test.<?php endif; ?>
 				<?php if ( $guest ) : ?>
 					Progress is saved with a free account, and your answers aren't shown to anyone else on the site. <a href="<?php echo esc_url( $join ); ?>">Create your account</a>
 				<?php else : ?>
@@ -661,6 +708,12 @@ add_filter( 'wp_privacy_personal_data_exporters', function ( $ex ) {
 					}
 					if ( ! empty( $rec['done'] ) ) {
 						$items[] = array( 'name' => 'Badge earned', 'value' => wp_date( 'Y-m-d', (int) $rec['done'] ) );
+					}
+					if ( ! empty( $rec['test']['attempts'] ) ) {
+						$items[] = array( 'name' => 'Test attempts', 'value' => (int) $rec['test']['attempts'] . ' (best score ' . (int) $rec['test']['best'] . ')' );
+					}
+					if ( ! empty( $rec['tested'] ) ) {
+						$items[] = array( 'name' => 'Test passed', 'value' => wp_date( 'Y-m-d', (int) $rec['tested'] ) );
 					}
 					$data[] = array( 'group_id' => 'elb-build', 'group_label' => 'Build modules', 'item_id' => 'elb-' . $slug, 'data' => $items );
 				}

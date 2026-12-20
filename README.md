@@ -43,3 +43,12 @@ Release notes for the site's features, a What's New page, and a "New" badge.
 - Every email has a one-click stop link (`?elb_remind_stop=<id>&k=<hmac>`, no login needed) and a `List-Unsubscribe` header.
 - WP-cron runs `elb_reminders_tick` hourly and handles up to 50 members a run. User meta: `elb_remind`, `elb_remind_last`. The setting is included in the personal-data export and cleared by the eraser.
 - Settings → Build Access → **Weekly reminders** shows how many members opted in and has **Send me a reminder now** for testing (commit to a module on your own account first).
+
+## Badge levels and module tests (0.6.0)
+
+- Every badge shows three stars: **1 Committed** (reflections, actions, marked complete), **2 Earned** (all weekly check-ins ticked, email confirmed), **3 Tested** (passed the module's test). Tested badges also get a dark ring inside the gear.
+- Questions live in **Build tests** in WP admin (CPT `elb_question`, admins only, not in the REST API). Each has a module, four options, the correct one, a source and a reviewer note. Drafts read as *Needs proofing*; **Approve** (Publish) puts a question into use. The list filters by module and shows how many are approved per module.
+- A test draws 10 approved questions at random; 8 right passes (filter `elb_test_rules`: `ask`, `pass`, `cooldown`, `expires`). It opens after the badge is earned. A failed attempt shows which questions were missed, never the answers, and can be retried after 24 hours with a fresh draw.
+- Members see tests only when **Show tests to members** is on (Settings → Build Access) and the module has at least 10 approved questions. Admins can always try a test once it has enough questions.
+- Routes: `POST elb/v1/test/<slug>/start`, `POST elb/v1/test/<slug>/submit` (`{answers:{id:index}}`), and `POST elb/v1/questions/import` (admins; creates drafts, skips duplicates).
+- Progress record keys: `tested`, `testFail`, `test` (attempts, best, last, lastScore). Undo clears them. Exported with the member's data.

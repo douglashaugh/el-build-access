@@ -387,3 +387,19 @@
 .elba-remind-form { margin: 0; }
 .elba-remind-hint { margin: 10px 0 0; font-size: 14px; }
 .elba-remind-hint a { color: #b84a00; font-weight: 600; }
+
+/* Module tests (0.6.0) */
+.elba-test-cta { margin: 14px 0 4px; padding: 14px 16px; border-radius: 10px; background: #fff8f3; border: 1px solid #f5d2bd; }
+.elba-test-cta p { margin: 0 0 10px; font-size: 15px; line-height: 1.5; }
+.elba-test-wait { margin: 12px 0; padding: 10px 14px; border-radius: 8px; background: #f7f7f7; font-size: 15px; }
+.elba-finish.elba-testing { display: block; }
+.elba-test { width: 100%; }
+.elba-test-form { margin-top: 10px; }
+.elba-q { margin: 0 0 18px; padding: 14px 16px; border: 1px solid #e6e6e6; border-radius: 10px; background: #fff; }
+.elba-q legend { padding: 0 6px; font-weight: 600; font-size: 16px; line-height: 1.45; }
+.elba-q-n { display: inline-block; min-width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; background: #ff6600; color: #fff; font-size: 13px; line-height: 24px; text-align: center; }
+.elba-q label { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 15px; line-height: 1.45; }
+.elba-q label:hover { background: #fff3ec; }
+.elba-q input { margin-top: 3px; accent-color: #ff6600; }
+.elba-missed { margin: 8px 0 14px 20px; }
+.elba-missed li { margin: 6px 0; }

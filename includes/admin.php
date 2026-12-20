@@ -19,6 +19,7 @@ add_action( 'admin_post_elb_save', function () {
 	$s    = is_array( $s ) ? $s : array();
 	$s['open_slugs']   = array_values( array_filter( $open ) );
 	$s['notify_admin'] = ! empty( $_POST['notify_admin'] );
+	$s['tests_on']     = ! empty( $_POST['tests_on'] );
 	update_option( 'elb_settings', $s );
 	wp_safe_redirect( admin_url( 'options-general.php?page=el-build-access&saved=1' ) );
 	exit;
@@ -95,6 +96,9 @@ function elb_admin_page() {
 			<?php endforeach; ?>
 			<h2>Emails</h2>
 			<label><input type="checkbox" name="notify_admin" value="1" <?php checked( $s['notify_admin'] ); ?>> Email the site admin when someone creates an account</label>
+			<h2>Tests</h2>
+			<label><input type="checkbox" name="tests_on" value="1" <?php checked( ! empty( $s['tests_on'] ) ); ?>> Show tests to members</label>
+			<p class="description">A module's test opens for members who have earned its badge, once the module has <?php echo (int) elb_test_rules()['ask']; ?> approved questions in <a href="<?php echo esc_url( admin_url( 'edit.php?post_type=' . ELB_QTYPE ) ); ?>">Build tests</a>. While this is off, only admins can take tests, to try them.</p>
 			<?php submit_button( 'Save' ); ?>
 		</form>
 

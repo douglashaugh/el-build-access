@@ -30,6 +30,7 @@ npm run test:php
 | `test-badges.php` | new → progress → committed → badge; the badge lands as soon as the last check-in is ticked, never without all of them or without committing; an unconfirmed email holds the badge; badges from before 0.4.0 are kept; due badges are awarded between visits; thresholds come from `elb_requirements`. |
 | `test-verify.php` | Older accounts count as confirmed; grace period; token stored only as a hash; a valid link confirms once; wrong and expired links don't; email caps per address. |
 | `test-reminders.php` | Off by default; first email a week after opting in, then one a week; only modules committed but not earned; nothing for unconfirmed emails or when nothing is waiting; the stop link works and a forged one doesn't. |
+| `test-tests.php` | Tests need 10 approved questions (drafts don't count) and are hidden from members until switched on; logged-out and not-yet-earned members can't start; 10 questions sent without answers; 8 right gives the third star; a fail shows missed questions only and waits a day; one submission per attempt; undo clears it; import is admin-only and skips duplicates; stars on the badge. |
 
 The browser-side privacy behaviour (`includes/privacy.php`, `assets/elba-progress.js`) is checked
 by hand on the Local site; see the manual checks in the 0.4.0 notes.
