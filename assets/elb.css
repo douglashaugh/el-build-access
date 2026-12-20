@@ -419,3 +419,17 @@
 .elba-dash-print { margin: 6px 0 0; font-size: 14px; }
 .elba-dash-print a { color: #b84a00; font-weight: 600; }
 .elba-dash-print span { color: var(--elba-mute); }
+
+/* 0.9.0 Share your badges */
+.elba-share { margin: 12px 0 4px; padding: 14px 16px; background: #fff; border: 1px solid #f5d2bd; border-left: 4px solid #ff6600; border-radius: 6px; font-size: 14px; text-align: left; }
+.elba-share p { margin: 0 0 8px; }
+.elba-share p:last-child { margin-bottom: 0; }
+.elba-share-lead { font-weight: 600; }
+.elba-share-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.elba-share .elba-sh { display: inline-block; padding: 7px 14px; border-radius: 4px; border: 0; color: #fff !important; text-decoration: none !important; font: 600 14px/1.2 inherit; cursor: pointer; }
+.elba-sh-li { background: #0a66c2; } .elba-sh-fb { background: #1877f2; } .elba-sh-x { background: #000; }
+.elba-sh-ig { background: linear-gradient(45deg, #f09433, #dc2743 50%, #bc1888); } .elba-sh-em { background: #5b5f63; } .elba-sh-copy { background: #2c3036; }
+.elba-share-more button, .elba-share-no { background: none; border: 0; padding: 0; color: #b84a00; font: inherit; text-decoration: underline; cursor: pointer; }
+.elba-share-more a { color: #b84a00; }
+.elba-share-note:empty { display: none; }
+.elba-share-note { color: #4a4f54; }

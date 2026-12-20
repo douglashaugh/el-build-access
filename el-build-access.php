@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       EL Build Access
  * Description:       Free member access for the Build curriculum on engineering-leadership.com: sign-up and log-in forms, instant accounts, module gating with a public teaser, protected workbook downloads, saved progress with a badge for each completed module, and What's New release notes with a home-page badge.
- * Version:           0.8.0
+ * Version:           0.9.0
  * Requires at least: 6.4
  * Requires PHP:      8.0
  * Author:            Engineering Leadership
@@ -12,7 +12,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ELB_VERSION', '0.8.0' ); // keep in sync with the header above
+define( 'ELB_VERSION', '0.9.0' ); // keep in sync with the header above
 define( 'ELB_FILE', __FILE__ );
 define( 'ELB_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ELB_URL', plugin_dir_url( __FILE__ ) );
@@ -28,7 +28,9 @@ require_once ELB_DIR . 'includes/verify.php';
 require_once ELB_DIR . 'includes/reminders.php';
 require_once ELB_DIR . 'includes/tests.php';
 require_once ELB_DIR . 'includes/reports.php';
+require_once ELB_DIR . 'includes/share.php';
 require_once ELB_DIR . 'includes/whatsnew.php';
+require_once ELB_DIR . 'includes/admin-dashboard.php';
 require_once ELB_DIR . 'includes/admin.php';
 
 register_activation_hook( __FILE__, 'elb_activate' );

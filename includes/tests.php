@@ -39,7 +39,7 @@ add_action( 'init', function () {
 		'labels'              => array(
 			'name'          => 'Test questions',
 			'singular_name' => 'Test question',
-			'menu_name'     => 'Build tests',
+			'menu_name'     => 'Test questions',
 			'add_new_item'  => 'Add test question',
 			'edit_item'     => 'Edit test question',
 			'all_items'     => 'All questions',
@@ -48,9 +48,7 @@ add_action( 'init', function () {
 		),
 		'public'              => false,
 		'show_ui'             => true,
-		'show_in_menu'        => true,
-		'menu_position'       => 27,
-		'menu_icon'           => 'dashicons-welcome-learn-more',
+		'show_in_menu'        => ELB_ADMIN_MENU, // Build → Test questions
 		'show_in_rest'        => false, // answers never leave the server through the REST API
 		'exclude_from_search' => true,
 		'publicly_queryable'  => false,
@@ -454,7 +452,7 @@ add_action( 'admin_notices', function () {
 				. (int) $ok . ' approved, ' . (int) $draft . ' to proof' . ( $ok >= $ask ? ' <strong>(test ready)</strong>' : '' );
 		}
 	}
-	echo '<div class="notice notice-info"><p>Tests draw ' . (int) $ask . ' approved questions at random; ' . (int) elb_test_rules()['pass'] . ' correct passes. Members see tests only when <a href="' . esc_url( admin_url( 'options-general.php?page=el-build-access' ) ) . '">Show tests to members</a> is on'
+	echo '<div class="notice notice-info"><p>Tests draw ' . (int) $ask . ' approved questions at random; ' . (int) elb_test_rules()['pass'] . ' correct passes. Members see tests only when <a href="' . esc_url( elb_settings_url() ) . '">Show tests to members</a> is on'
 		. ( elb_tests_on() ? ' (it is on).' : ' (it is off; admins can still try them).' ) . '</p>'
 		. ( $rows ? '<p>' . implode( ' · ', $rows ) . '</p>' : '' ) . '</div>';
 } );

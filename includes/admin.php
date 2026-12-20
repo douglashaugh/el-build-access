@@ -1,13 +1,27 @@
 <?php
 /**
- * Settings → Build Access: open modules, admin email on sign-up, workbook protection.
+ * Build → Settings: open modules, admin email on sign-up, tests, reminders, workbook protection.
+ * (Under Settings → Build Access before 0.9.0; the old address redirects here.)
  */
 
 defined( 'ABSPATH' ) || exit;
 
 add_action( 'admin_menu', function () {
-	add_options_page( 'Build Access', 'Build Access', 'manage_options', 'el-build-access', 'elb_admin_page' );
+	add_submenu_page( ELB_ADMIN_MENU, 'Build settings', 'Settings', 'manage_options', 'el-build-access', 'elb_admin_page' );
+}, 11 ); // after Dashboard and Test questions
+
+/** Bookmarks to the old Settings → Build Access page. */
+add_action( 'admin_init', function () {
+	global $pagenow;
+	if ( 'options-general.php' === $pagenow && isset( $_GET['page'] ) && 'el-build-access' === $_GET['page'] ) { // phpcs:ignore WordPress.Security.NonceVerification
+		wp_safe_redirect( elb_settings_url() );
+		exit;
+	}
 } );
+
+function elb_settings_url( $args = '' ) {
+	return admin_url( 'admin.php?page=el-build-access' . ( $args ? '&' . $args : '' ) );
+}
 
 add_action( 'admin_post_elb_save', function () {
 	if ( ! current_user_can( 'manage_options' ) ) {
@@ -21,7 +35,7 @@ add_action( 'admin_post_elb_save', function () {
 	$s['notify_admin'] = ! empty( $_POST['notify_admin'] );
 	$s['tests_on']     = ! empty( $_POST['tests_on'] );
 	update_option( 'elb_settings', $s );
-	wp_safe_redirect( admin_url( 'options-general.php?page=el-build-access&saved=1' ) );
+	wp_safe_redirect( elb_settings_url( 'saved=1' ) );
 	exit;
 } );
 
@@ -31,7 +45,7 @@ add_action( 'admin_post_elb_remind_test', function () {
 	}
 	check_admin_referer( 'elb_remind_test' );
 	$sent = elb_remind_send( get_current_user_id() );
-	wp_safe_redirect( admin_url( 'options-general.php?page=el-build-access&remind_test=' . ( $sent ? 'sent' : 'none' ) . '#elb-remind' ) );
+	wp_safe_redirect( elb_settings_url( 'remind_test=' . ( $sent ? 'sent' : 'none' ) ) . '#elb-remind' );
 	exit;
 } );
 
@@ -42,7 +56,7 @@ add_action( 'admin_post_elb_workbooks', function () {
 	check_admin_referer( 'elb_workbooks' );
 	$log = elb_protect_workbooks( ! empty( $_POST['protect'] ) );
 	set_transient( 'elb_wb_log', $log, 300 );
-	wp_safe_redirect( admin_url( 'options-general.php?page=el-build-access&wb=1' ) );
+	wp_safe_redirect( elb_settings_url( 'wb=1' ) );
 	exit;
 } );
 
@@ -68,7 +82,7 @@ function elb_admin_page() {
 	delete_transient( 'elb_wb_log' );
 	?>
 	<div class="wrap">
-		<h1>Build Access</h1>
+		<h1>Build settings</h1>
 		<?php if ( ! empty( $_GET['saved'] ) ) : ?>
 			<div class="notice notice-success"><p>Saved.</p></div>
 		<?php endif; ?>
@@ -98,7 +112,7 @@ function elb_admin_page() {
 			<label><input type="checkbox" name="notify_admin" value="1" <?php checked( $s['notify_admin'] ); ?>> Email the site admin when someone creates an account</label>
 			<h2>Tests</h2>
 			<label><input type="checkbox" name="tests_on" value="1" <?php checked( ! empty( $s['tests_on'] ) ); ?>> Show tests to members</label>
-			<p class="description">A module's test opens for members who have earned its badge, once the module has <?php echo (int) elb_test_rules()['ask']; ?> approved questions in <a href="<?php echo esc_url( admin_url( 'edit.php?post_type=' . ELB_QTYPE ) ); ?>">Build tests</a>. While this is off, only admins can take tests, to try them.</p>
+			<p class="description">A module's test opens for members who have earned its badge, once the module has <?php echo (int) elb_test_rules()['ask']; ?> approved questions in <a href="<?php echo esc_url( admin_url( 'edit.php?post_type=' . ELB_QTYPE ) ); ?>">Test questions</a>. While this is off, only admins can take tests, to try them.</p>
 			<?php submit_button( 'Save' ); ?>
 		</form>
 

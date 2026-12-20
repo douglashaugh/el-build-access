@@ -213,10 +213,34 @@ function elb_activate() {
 	update_option( 'elb_rewrite_version', ELB_VERSION );
 }
 
-/** Re-flush rewrite rules once after an update that changes them. */
+/** The plugin's own URL patterns, which must be in the saved rewrite rules. */
+function elb_rewrite_patterns() {
+	return array( '^build-workbook/([a-z0-9-]+)/?$', '^build-print/([a-z0-9-]+)/?$', '^build-badge/([a-f0-9]{12})/([a-z0-9-]+)/?$' );
+}
+
+/**
+ * Re-flush rewrite rules after an update, and whenever the saved rules are missing one
+ * of ours. (After 0.8.0 the version check alone left /build-print/ unrouted on live, for
+ * reasons we couldn't see from outside, so this also heals itself; at most once a minute.)
+ */
 add_action( 'init', function () {
-	if ( get_option( 'elb_rewrite_version' ) !== ELB_VERSION ) {
-		flush_rewrite_rules();
-		update_option( 'elb_rewrite_version', ELB_VERSION );
+	$rules   = get_option( 'rewrite_rules' );
+	$missing = false;
+	if ( is_array( $rules ) && $rules ) {
+		foreach ( elb_rewrite_patterns() as $pat ) {
+			if ( ! isset( $rules[ $pat ] ) ) {
+				$missing = true;
+				break;
+			}
+		}
 	}
+	if ( get_option( 'elb_rewrite_version' ) === ELB_VERSION && ! $missing ) {
+		return;
+	}
+	if ( get_transient( 'elb_rewrite_lock' ) ) {
+		return;
+	}
+	set_transient( 'elb_rewrite_lock', 1, MINUTE_IN_SECONDS );
+	flush_rewrite_rules();
+	update_option( 'elb_rewrite_version', ELB_VERSION );
 }, 99 );

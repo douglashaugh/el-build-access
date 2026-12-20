@@ -171,7 +171,15 @@
 		return '<li class="' + (ok ? 'ok' : '') + '"><span class="elba-tick" aria-hidden="true">' + (ok ? '✓' : '') + '</span>' +
 			(href && !ok ? '<a href="' + href + '">' + text + '</a>' : text) + '</li>';
 	}
-	function update() { render(); wirePrint(card); }
+	/* The share panel (elba-share.js) lives in the card body; keep the same node across re-renders. */
+	var sharePanel = document.createElement('div');
+	sharePanel.id = 'elba-share-' + C.slug;
+	sharePanel.hidden = true;
+	function update() {
+		render(); wirePrint(card);
+		var body = card.querySelector('.elba-finish-body');
+		if (body && done && window.ELBA_SHARE) { body.insertBefore(sharePanel, card.querySelector('.elba-print').nextSibling); }
+	}
 	function render() {
 		if (!card.parentNode) { return; }
 		var c = counts(), ready = c.q >= C.needQ && c.ex >= C.needEx;
@@ -228,7 +236,8 @@
 	function printLine() {
 		return '<p class="elba-print"><a href="' + esc(C.print) + '" class="elba-print-go">' +
 			(complete() ? 'Print your badge report' : 'Print your progress tracker') + '</a>' +
-			'<span> · <a href="' + esc(C.printAll) + '" target="_blank" rel="noopener">curriculum report</a></span></p>';
+			'<span> · <a href="' + esc(C.printAll) + '" target="_blank" rel="noopener">curriculum report</a></span>' +
+			(done && window.ELBA_SHARE ? ' · <a href="#" class="elba-share-go" data-what="' + esc(C.slug) + '">Share your badge</a>' : '') + '</p>';
 	}
 	function wirePrint(el) {
 		var a = el.querySelector('.elba-print-go');

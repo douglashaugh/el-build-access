@@ -7,7 +7,7 @@ Free member access for the Build curriculum on engineering-leadership.com.
 - Sign-up creates a Subscriber account on the spot, logs the person in and emails a welcome note.
   WordPress's own `wp-login.php` registration stays off.
 - Workbooks download through `/build-workbook/<module>/`, which asks for an account on locked modules.
-  Settings → Build Access can move the locked PDFs out of their public upload URLs.
+  Build → Settings can move the locked PDFs out of their public upload URLs.
 - `[el_build_account]` on the landing page: sign-up card for guests, welcome + log out for members.
 - Editors can add `?elb_preview=guest` to any Build page to see the logged-out view.
 
@@ -42,14 +42,14 @@ Release notes for the site's features, a What's New page, and a "New" badge.
 - Once a week (counted from when they opted in), a member with modules committed to but not yet earned gets one email listing each module, how many of its weekly check-ins are ticked, and a link to them (`<module>/#elba-wk`). Nothing is sent when no module is waiting, or until the email is confirmed.
 - Every email has a one-click stop link (`?elb_remind_stop=<id>&k=<hmac>`, no login needed) and a `List-Unsubscribe` header.
 - WP-cron runs `elb_reminders_tick` hourly and handles up to 50 members a run. User meta: `elb_remind`, `elb_remind_last`. The setting is included in the personal-data export and cleared by the eraser.
-- Settings → Build Access → **Weekly reminders** shows how many members opted in and has **Send me a reminder now** for testing (commit to a module on your own account first).
+- Build → Settings → **Weekly reminders** shows how many members opted in and has **Send me a reminder now** for testing (commit to a module on your own account first).
 
 ## Badge levels and module tests (0.6.0)
 
 - Every badge shows three stars: **1 Committed** (reflections, actions, marked complete), **2 Earned** (all weekly check-ins ticked, email confirmed), **3 Tested** (passed the module's test). Tested badges also get a dark ring inside the gear.
-- Questions live in **Build tests** in WP admin (CPT `elb_question`, admins only, not in the REST API). Each has a module, four options, the correct one, a source and a reviewer note. Drafts read as *Needs proofing*; **Approve** (Publish) puts a question into use. The list filters by module and shows how many are approved per module.
+- Questions live in **Build → Test questions** in WP admin (CPT `elb_question`, admins only, not in the REST API). Each has a module, four options, the correct one, a source and a reviewer note. Drafts read as *Needs proofing*; **Approve** (Publish) puts a question into use. The list filters by module and shows how many are approved per module.
 - A test draws 10 approved questions at random; 8 right passes (filter `elb_test_rules`: `ask`, `pass`, `cooldown`, `expires`). Since 0.7.0 it is open at any time (see below). A failed attempt shows which questions were missed, never the answers, and can be retried after 24 hours with a fresh draw.
-- Members see tests only when **Show tests to members** is on (Settings → Build Access) and the module has at least 10 approved questions. Admins can always try a test once it has enough questions.
+- Members see tests only when **Show tests to members** is on (Build → Settings) and the module has at least 10 approved questions. Admins can always try a test once it has enough questions.
 - Routes: `POST elb/v1/test/<slug>/start`, `POST elb/v1/test/<slug>/submit` (`{answers:{id:index}}`), and `POST elb/v1/questions/import` (admins; creates drafts, skips duplicates).
 - Progress record keys: `tested`, `testFail`, `test` (attempts, best, last, lastScore). Exported with the member's data.
 
@@ -68,3 +68,19 @@ Release notes for the site's features, a What's New page, and a "New" badge.
 - **Curriculum Report** at `/build-print/curriculum/`: every badge by gear, a module-by-module table of stars, dates and tests, then each started module's answers, chosen actions and check-ins (`?summary=1` for the summary alone). Printable at any time; it becomes the *Built, not born* certificate once all 17 badges are earned.
 - Signed-in members only (guests go to the sign-up card), never cached, noindex. The module text is read from each module page's code block (`elb_module_kit()`, cached per page revision). Links: the commit/badge box on each module (which saves the latest answers before opening) and the dashboard.
 - Module pages now order the steps Step 4, Step 5 (test), then the commit/badge box.
+
+## Share your badges, Build dashboard (0.9.0)
+
+- **Share your badge** sits beside the print links on an earned module, and **Share your badges** on the dashboard once a badge is earned. The first share asks before it makes anything public. It then creates a random key and a public badge page, `/build-badge/<key>/<module>/` or `/build-badge/<key>/curriculum/`. The page shows the member's name, the badge, its stars, its dates and the four behaviors, never their answers, and is marked noindex.
+- The 1200×630 preview image is drawn in the member's browser (canvas) and stored in `uploads/elb-share/`. Only PNGs of exactly that size are accepted.
+- Share targets:
+  - LinkedIn: share, or **Add it to your LinkedIn profile** as a certification;
+  - Facebook and X: share with a link;
+  - Instagram: the phone's share sheet where available, otherwise the image is downloaded to post from the app;
+  - email, and copy link.
+- **Stop sharing** deletes the key and images, so every old link 404s. Deleting the account does the same.
+- WP admin has one **Build** menu:
+  - **Dashboard**: KPIs, funnel, engagement and saved results; a per-Constant table (started, working on it, committed, earned, tested, attempts, pass rate, average best score, questions, workbook); content, files and route health; the member list, with CSV export.
+  - **Test questions**.
+  - **Settings**: the old Settings → Build Access address redirects here.
+- Rewrite rules now heal themselves. If a plugin route is missing from the saved rules, they are flushed again, at most once a minute. After 0.8.0's update, /build-print/ needed a manual Settings → Permalinks visit on live.
