@@ -483,3 +483,18 @@
 .elba-share-preview { flex: none; width: 180px; height: 180px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
 .elba-share-main { flex: 1 1 auto; min-width: 0; }
 @media (max-width: 640px) { .elba-share:has(.elba-share-preview) { flex-direction: column; } .elba-share-preview { width: 100%; height: auto; max-width: 320px; } }
+
+/* 0.9.3 Dashboard share panel: tucked under the stats in the right column. */
+.elba-dash-top > .elba-share { grid-column: 2; margin: 0; padding: 12px; font-size: 13px; }
+.elba-dash-top:has(> .elba-share:not([hidden])) { align-items: start; }
+.elba-dash-top:has(> .elba-share:not([hidden])) .elba-dash-hi { grid-row: 1 / span 2; align-self: center; }
+.elba-dash-top > .elba-share .elba-share-preview { width: 110px; height: 110px; }
+.elba-dash-top > .elba-share:has(.elba-share-preview) { gap: 12px; }
+.elba-dash-top > .elba-share p { margin: 0 0 8px; font-size: 13px !important; line-height: 1.45; color: #3a3f45 !important; }
+.elba-dash-top > .elba-share p.elba-share-lead { font-weight: 700; color: #2c3036 !important; }
+.elba-dash-top > .elba-share p:last-child { margin-bottom: 0; }
+.elba-dash-top > .elba-share .elba-share-more a, .elba-dash-top > .elba-share .elba-share-more button { font-size: 13px !important; }
+@media (max-width: 760px) {
+	.elba-dash-top > .elba-share { grid-column: auto; }
+	.elba-dash-top:has(> .elba-share:not([hidden])) .elba-dash-hi { grid-row: auto; }
+}

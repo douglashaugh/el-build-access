@@ -101,3 +101,8 @@ Release notes for the site's features, a What's New page, and a "New" badge.
   - square, 1080×1080, for Instagram, used by the Instagram button and the download.
 - The share panel shows a preview of the square graphic, and downloads either shape.
 - In the curriculum graphic, badges not yet earned are dimmed.
+
+## 0.9.3
+
+- Dashboard: "Share your badges" opens its panel under the stats on the right, so it doesn't compete with the title and progress bar. On narrow screens it stacks below.
+- Fix: the dashboard's text styles no longer leak into the share panel. The panel's heading was white on white and its links were oversized.

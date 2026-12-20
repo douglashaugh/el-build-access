@@ -148,8 +148,15 @@
 		if (!p) {
 			p = document.createElement('div');
 			p.id = 'elba-share-' + what;
-			var host = link.closest('p') || link;
-			host.parentNode.insertBefore(p, host.nextSibling);
+			// On the dashboard the panel sits under the stats on the right,
+			// so it doesn't compete with the title and progress bar.
+			var top = link.closest('.elba-dash-top');
+			if (top) {
+				top.appendChild(p);
+			} else {
+				var host = link.closest('p') || link;
+				host.parentNode.insertBefore(p, host.nextSibling);
+			}
 		}
 		p.className = 'elba-share';
 		p.hidden = false;
