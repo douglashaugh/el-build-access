@@ -153,6 +153,7 @@
 			a5.href = '#elba-test';
 			a5.innerHTML = '<b>5</b>Test yourself';
 			nav.appendChild(a5);
+			nav.classList.add('elba-steps5'); // five tighter columns on one line (elb.css)
 		}
 	}
 
