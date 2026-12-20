@@ -100,7 +100,9 @@ function elb_admin_page() {
 			<tr><td>Cloudflare's visitor header</td><td><code><?php echo esc_html( $cfh ? $cfh : 'none' ); ?></code></td></tr>
 			<tr><td>Address the limits use</td><td><code><?php echo esc_html( elb_client_ip() ); ?></code></td></tr>
 		</table>
-		<?php if ( $cfh && ! $ok ) : ?>
+		<?php if ( $cfh && ! $ok && $cfh === $ra ) : ?>
+			<p class="notice notice-success" style="padding:8px 12px">The host already puts the real visitor address in REMOTE_ADDR (it matches Cloudflare's header), so limits count each visitor separately. Nothing to do.</p>
+		<?php elseif ( $cfh && ! $ok ) : ?>
 			<p class="notice notice-warning" style="padding:8px 12px">Cloudflare's header is present but the connection doesn't come from a Cloudflare address, so the header is ignored and every visitor may share the address above (another proxy, such as the host's, sits in between). Limits could then block real people. Add that proxy's range with the <code>elb_trusted_proxies</code> filter.</p>
 		<?php endif; ?>
 
