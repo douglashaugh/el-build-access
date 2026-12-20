@@ -16,7 +16,7 @@ Ship: see [RELEASING.md](RELEASING.md). Sites update only from tagged GitHub rel
 ## Progress and badges (0.2.0)
 
 - Members' module answers (the kit's `q1`–`q5`, `ex1`–`ex7`, `wk1`–`wk4` fields) are saved to user meta `elb_progress` through `POST /wp-json/elb/v1/progress/<slug>`; answers typed before signing up are carried over from the browser.
-- Two tiers (0.4.0). **Committed**: all reflection questions answered, at least two actions picked, and the member marks it complete (`.../<slug>/complete`; `{"undo":1}` starts the module over). **Badge**: all four weekly check-ins (`wk1`–`wk4`) ticked, at least 28 days after committing, with a confirmed email. Awarded on the next save or page load once due. Badges earned before 0.4.0 are kept. Thresholds (`need_q`, `need_ex`, `need_wk`, `wait_days`): filter `elb_requirements`.
+- Two tiers (0.4.0). **Committed**: all reflection questions answered, at least two actions picked, and the member marks it complete (`.../<slug>/complete`; `{"undo":1}` starts the module over). **Badge**: all four weekly check-ins (`wk1`–`wk4`) ticked, at the member's own pace (0.5.0 dropped the 28-day wait), with a confirmed email. Awarded on the save that ticks the last one, or on the next page load once the email is confirmed. Badges earned before 0.4.0 are kept. Thresholds (`need_q`, `need_ex`, `need_wk`): filter `elb_requirements`.
 - Members see their dashboard (`#elba-dash`) at the top of the Build page: badges by gear, totals, and where to pick up. Each module shows a journey strip and a finish card.
 - Users screen gets a "Build badges" column; Tools → Export/Erase Personal Data cover the answers.
 

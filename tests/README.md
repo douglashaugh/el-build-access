@@ -27,7 +27,7 @@ npm run test:php
 | --- | --- |
 | `test-gate.php` | Guests get the teaser, never the kit; open modules stay open; members get the full kit; the gate fails closed when no kit is found. |
 | `test-rest.php` | Progress routes reject logged-out users; only known fields are saved; unknown modules are refused; completing needs the answers and commits without awarding the badge. |
-| `test-badges.php` | new → progress → committed → badge; no badge before the wait or without all check-ins; an unconfirmed email holds the badge; badges from before 0.4.0 are kept; due badges are awarded between visits; thresholds come from `elb_requirements`. |
+| `test-badges.php` | new → progress → committed → badge; the badge lands as soon as the last check-in is ticked, never without all of them or without committing; an unconfirmed email holds the badge; badges from before 0.4.0 are kept; due badges are awarded between visits; thresholds come from `elb_requirements`. |
 | `test-verify.php` | Older accounts count as confirmed; grace period; token stored only as a hash; a valid link confirms once; wrong and expired links don't; email caps per address. |
 
 The browser-side privacy behaviour (`includes/privacy.php`, `assets/elba-progress.js`) is checked

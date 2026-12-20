@@ -1,5 +1,5 @@
 <?php
-/** Two-tier badges: committed, then the full badge after check-ins and the wait. */
+/** Two-tier badges: committed, then the full badge once every weekly check-in is ticked. */
 class Test_ELB_Badges extends ELB_TestCase {
 
 	public function test_states_progress_from_new_to_committed() {
@@ -11,34 +11,33 @@ class Test_ELB_Badges extends ELB_TestCase {
 		$this->assertSame( 4, $st['steps'] );
 	}
 
-	public function test_no_badge_before_the_wait_even_with_all_checkins() {
-		$uid = self::factory()->user->create();
-		$rec = $this->committed_record( 10, 4 );
-		$this->assertFalse( elb_award_if_due( $rec, $uid, 'trust' ) );
-		$this->assertEmpty( $rec['done'] ?? 0 );
-	}
-
-	public function test_no_badge_without_all_checkins_even_after_the_wait() {
+	public function test_no_badge_without_all_checkins() {
 		$uid = self::factory()->user->create();
 		$rec = $this->committed_record( 40, 3 );
 		$this->assertFalse( elb_award_if_due( $rec, $uid, 'trust' ) );
 	}
 
-	public function test_badge_when_checkins_done_and_wait_over() {
+	public function test_badge_as_soon_as_the_last_checkin_is_ticked_even_on_commit_day() {
 		$uid = self::factory()->user->create();
-		$rec = $this->committed_record( 28, 4 );
+		$rec = $this->committed_record( 0, 4 );
 		$this->assertTrue( elb_award_if_due( $rec, $uid, 'trust' ) );
 		$st = elb_module_status( $rec );
 		$this->assertSame( 'done', $st['state'] );
 		$this->assertGreaterThan( 0, $st['doneAt'] );
 		$this->assertGreaterThan( 0, $st['committedAt'] );
-		$this->assertNotSame( $st['committedAt'], $st['doneAt'], 'Committed and done keep separate timestamps.' );
+	}
+
+	public function test_checkins_alone_do_not_earn_the_badge_without_committing() {
+		$uid = self::factory()->user->create();
+		$rec = $this->committed_record( 0, 4 );
+		unset( $rec['committed'] );
+		$this->assertFalse( elb_award_if_due( $rec, $uid, 'trust' ) );
 	}
 
 	public function test_unconfirmed_email_holds_the_badge() {
 		$uid = self::factory()->user->create();
 		elb_verify_start( $uid );
-		$rec = $this->committed_record( 30, 4 );
+		$rec = $this->committed_record( 0, 4 );
 		$this->assertFalse( elb_award_if_due( $rec, $uid, 'trust' ) );
 		update_user_meta( $uid, 'elb_email_verified', '1' );
 		$this->assertTrue( elb_award_if_due( $rec, $uid, 'trust' ) );
@@ -53,7 +52,7 @@ class Test_ELB_Badges extends ELB_TestCase {
 
 	public function test_refresh_awards_due_badges_between_visits() {
 		$uid = self::factory()->user->create();
-		elb_progress_put( $uid, array( 'trust' => $this->committed_record( 29, 4 ), 'humility' => $this->committed_record( 3, 4 ) ) );
+		elb_progress_put( $uid, array( 'trust' => $this->committed_record( 2, 4 ), 'humility' => $this->committed_record( 3, 2 ) ) );
 		elb_refresh_badges( $uid );
 		$j = elb_journey( $uid );
 		$this->assertTrue( $j['mods']['trust']['done'] );
@@ -64,8 +63,7 @@ class Test_ELB_Badges extends ELB_TestCase {
 
 	public function test_thresholds_come_from_the_filter() {
 		add_filter( 'elb_requirements', function ( $r ) {
-			$r['wait_days'] = 0;
-			$r['need_wk']   = 1;
+			$r['need_wk'] = 1;
 			return $r;
 		} );
 		$uid = self::factory()->user->create();

@@ -7,7 +7,7 @@
 
 	var K = 'elt:' + C.slug + ':';
 	var F = [].slice.call(R.querySelectorAll('[data-k]'));
-	var done = C.done, committed = C.committed, due = C.due;
+	var done = C.done, committed = C.committed;
 	var timer = null, inflight = false, again = false;
 
 	function val(e) { return e.type === 'checkbox' ? (e.checked ? '1' : '0') : e.value; }
@@ -156,14 +156,13 @@
 			return;
 		}
 		if (committed) {
-			var wk = Math.min(c.wk, C.needWk), waited = Date.now() / 1000 >= C.dueTs;
+			var wk = Math.min(c.wk, C.needWk);
 			var wkEl = R.querySelector('[data-k="wk1"]');
 			card.innerHTML = '<div class="elba-finish-art">' + C.badgeMid[wk] + '</div><div class="elba-finish-body">' +
 				'<p class="elt-eyebrow">Committed</p><h2>' + esc(C.name) + ': now live it</h2>' +
-				'<p>You committed on ' + esc(committed) + '. The badge follows once you\'ve put your actions to work:</p>' +
+				'<p>You committed on ' + esc(committed) + '. The badge lands as soon as you\'ve ticked every weekly check-in, at your own pace:</p>' +
 				'<ul class="elba-reqs">' +
 				item(wk >= C.needWk, 'Tick all ' + C.needWk + ' weekly check-ins (' + wk + ' of ' + C.needWk + ')', wkEl ? '#elba-wk' : '') +
-				item(waited, waited ? C.waitDays + ' days of practice' : C.waitDays + ' days of practice: your badge can land from ' + esc(due), '') +
 				(C.verified ? '' : item(false, 'Confirm your email (<a href="' + C.resend + '">resend the link</a>)', '')) +
 				'</ul>' +
 				'<p class="elba-finish-btns">' + (C.next ? '<a class="elba-btn" href="' + C.next.url + '">Next: ' + esc(C.next.name) + ' →</a>' : '') +
@@ -180,7 +179,7 @@
 			item(c.ex >= C.needEx, 'Pick at least ' + C.needEx + ' actions for the next 30 days (' + Math.min(c.ex, C.needEx) + ' of ' + C.needEx + ')', '#elt-act') +
 			'</ul>' +
 			'<p class="elba-finish-btns"><button type="button" class="elba-btn elba-mark' + (ready ? '' : ' elba-wait') + '"' + (ready ? '' : ' aria-disabled="true"') + '>Mark ' + esc(C.name) + ' complete</button>' +
-			'<span class="elba-finish-note">' + (ready ? 'Ready when you are. The badge follows after ' + C.waitDays + ' days of weekly check-ins.' : 'Your answers save as you go. You can commit when both are done.') + '</span></p></div>';
+			'<span class="elba-finish-note">' + (ready ? 'Ready when you are. The badge follows once you\'ve ticked the ' + C.needWk + ' weekly check-ins.' : 'Your answers save as you go. You can commit when both are done.') + '</span></p></div>';
 		var b = card.querySelector('.elba-mark');
 		b.onclick = ready ? function () { mark(false); } : function () { nudge(c); };
 	}
@@ -196,7 +195,6 @@
 			if (undo) { done = ''; committed = ''; }
 			else {
 				committed = committed || today();
-				if (st.dueAt) { C.dueTs = st.dueAt; due = new Date(st.dueAt * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }); }
 				if (st.done && !done) { done = today(); }
 			}
 			strip(); update();

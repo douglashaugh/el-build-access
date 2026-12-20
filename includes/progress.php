@@ -9,9 +9,9 @@
  *          'committed' => when the member marked it complete (unix) or 0,
  *          'done' => when the full badge was awarded (unix) or 0 )
  *
- * Two tiers (0.4.0): marking a module complete, once the reflections and actions are
- * in, makes it "committed". The full badge follows once all weekly check-ins are ticked,
- * at least `wait_days` after committing, and the member's email is confirmed.
+ * Two tiers: marking a module complete, once the reflections and actions are in, makes it
+ * "committed". The full badge follows as soon as all weekly check-ins are ticked (at the
+ * member's own pace, 0.5.0 dropped the 28-day wait) and the member's email is confirmed.
  * Records from before 0.4.0 with 'done' set keep their full badge.
  */
 
@@ -80,7 +80,6 @@ function elb_requirements() {
 		'need_q'  => 5, // answers needed for the badge
 		'need_ex' => 2, // actions picked to commit
 		'need_wk' => 4, // weekly check-ins ticked for the full badge
-		'wait_days' => 28, // days between committing and the full badge
 	) );
 }
 
@@ -116,7 +115,6 @@ function elb_module_status( $rec ) {
 	$done        = ! empty( $rec['done'] );
 	$committedAt = ! empty( $rec['committed'] ) ? (int) $rec['committed'] : ( $done ? (int) $rec['done'] : 0 );
 	$committed   = $committedAt > 0;
-	$dueAt       = $committed ? $committedAt + (int) $req['wait_days'] * DAY_IN_SECONDS : 0;
 	// Four checkpoints to commit: opened, reflected, chose actions, committed.
 	$steps = ( $started ? 1 : 0 ) + ( $c['q'] >= $req['need_q'] ? 1 : 0 ) + ( $c['ex'] >= $req['need_ex'] ? 1 : 0 ) + ( $committed ? 1 : 0 );
 	return array(
@@ -127,7 +125,6 @@ function elb_module_status( $rec ) {
 		'ready'       => $ready,
 		'committed'   => $committed,
 		'committedAt' => $committedAt,
-		'dueAt'       => $dueAt,
 		'done'        => $done,
 		'doneAt'      => $done ? (int) $rec['done'] : 0,
 		'steps'       => $steps,
@@ -137,13 +134,13 @@ function elb_module_status( $rec ) {
 
 /**
  * Award the full badge if it is due. Changes $rec; returns true when awarded.
- * Due: committed, every weekly check-in ticked, the wait over, and the email confirmed.
+ * Due: committed, every weekly check-in ticked, and the email confirmed.
  */
 function elb_award_if_due( &$rec, $uid, $slug, $now = null ) {
 	$now = null === $now ? time() : (int) $now;
 	$st  = elb_module_status( $rec );
 	$req = elb_requirements();
-	if ( $st['done'] || ! $st['committed'] || $st['wk'] < $req['need_wk'] || $now < $st['dueAt'] || ! elb_email_verified( $uid ) ) {
+	if ( $st['done'] || ! $st['committed'] || $st['wk'] < $req['need_wk'] || ! elb_email_verified( $uid ) ) {
 		return false;
 	}
 	$rec['done'] = $now;
@@ -151,7 +148,7 @@ function elb_award_if_due( &$rec, $uid, $slug, $now = null ) {
 	return true;
 }
 
-/** Award every badge that has come due (the wait can end between visits). */
+/** Award every badge that has come due (for example once the email is confirmed). */
 function elb_refresh_badges( $uid ) {
 	if ( ! $uid ) {
 		return;
@@ -416,10 +413,7 @@ add_action( 'wp_enqueue_scripts', function () {
 		'visited'  => ! empty( $rec['v'] ),
 		'done'     => ! empty( $rec['done'] ) ? wp_date( 'F j, Y', (int) $rec['done'] ) : '',
 		'committed' => $st0['committed'] ? wp_date( 'F j, Y', $st0['committedAt'] ) : '',
-		'due'      => $st0['committed'] ? wp_date( 'F j, Y', $st0['dueAt'] ) : '',
-		'dueTs'    => $st0['dueAt'],
 		'needWk'   => $req['need_wk'],
-		'waitDays' => $req['wait_days'],
 		'verified' => elb_email_verified( $uid ),
 		'resend'   => elb_verify_resend_url(),
 		'badges'   => $j['badges'],
@@ -553,7 +547,7 @@ function elb_dashboard_html( $uid ) {
 				<div class="elba-next-body">
 					<p class="elba-eyebrow">Every module committed</p>
 					<p class="elba-next-title">Now live it: your badges arrive as your check-ins do.</p>
-					<p class="elba-next-line">Tick each module's weekly check-ins as you work your punchlists. Each badge lands <?php echo (int) $req['wait_days']; ?> days after you committed, once all <?php echo (int) $req['need_wk']; ?> check-ins are ticked.</p>
+					<p class="elba-next-line">Tick each module's <?php echo (int) $req['need_wk']; ?> weekly check-ins as you work your punchlists, at your own pace. Each badge lands as soon as its last one is ticked.</p>
 				</div>
 			</div>
 		<?php else : ?>
@@ -618,7 +612,7 @@ function elb_dashboard_html( $uid ) {
 				<li><?php echo elb_badge_svg( 1, 'Example', 'new', 0, 26 ); // phpcs:ignore ?> Not started</li>
 			</ul>
 			<p>
-				Answer all <?php echo (int) $req['need_q']; ?> reflection questions, pick at least <?php echo (int) $req['need_ex']; ?> actions and mark the module complete to commit to it. The badge follows when you've ticked all <?php echo (int) $req['need_wk']; ?> weekly check-ins, at least <?php echo (int) $req['wait_days']; ?> days after committing<?php echo $guest ? '' : ' (with your email confirmed)'; ?>.
+				Answer all <?php echo (int) $req['need_q']; ?> reflection questions, pick at least <?php echo (int) $req['need_ex']; ?> actions and mark the module complete to commit to it. The badge follows when you've ticked all <?php echo (int) $req['need_wk']; ?> weekly check-ins, at your own pace<?php echo $guest ? '' : ' (with your email confirmed)'; ?>.
 				<?php if ( $guest ) : ?>
 					Progress is saved with a free account, and your answers aren't shown to anyone else on the site. <a href="<?php echo esc_url( $join ); ?>">Create your account</a>
 				<?php else : ?>
