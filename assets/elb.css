@@ -411,3 +411,11 @@
 .elba-star-hint a { color: #b84a00; font-weight: 600; }
 .elba-b-test { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px; background: #2c3036; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .02em; }
 .elba-q-t { flex: 1 1 auto; min-width: 0; }
+
+/* Printable reports (0.8.0) */
+.elba-print { margin: 10px 0 0; font-size: 14px; }
+.elba-print a { color: #b84a00; font-weight: 600; }
+.elba-print span, .elba-print span a { font-weight: 400; color: #5b5f63; }
+.elba-dash-print { margin: 6px 0 0; font-size: 14px; }
+.elba-dash-print a { color: #b84a00; font-weight: 600; }
+.elba-dash-print span { color: var(--elba-mute); }

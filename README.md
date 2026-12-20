@@ -60,3 +60,11 @@ Release notes for the site's features, a What's New page, and a "New" badge.
 - Any signed-in member can take a module's test, before committing or earning. Undo on the completion card no longer clears a passed test.
 - Module pages add **Step 5: Test yourself** after the completion card (and a "5 Test yourself" link in the step list), when the test is open to the member. `#elba-test` jumps to it.
 - The dashboard tags started modules whose test is open and not yet passed with **Test ready**, and counts them in the summary line. Weekly reminder emails list the same tests (`elb_remind_tests()`), so a member with tests ready but no check-ins left still gets a reminder.
+
+## Printable reports (0.8.0)
+
+- **Progress Tracker** at `/build-print/<module>/`: the module's workbook filled in from the member's saved answers, with the takeaways, all five reflections (ruled lines where unanswered), the punchlist and weekly check-ins ticked, and a three-star record including test attempts and scores.
+- **Badge Report**, same URL, once the module is complete (badge earned, and its test passed when the module has one): a certificate page with the badge, dates and the four behaviors, then the full record of the work.
+- **Curriculum Report** at `/build-print/curriculum/`: every badge by gear, a module-by-module table of stars, dates and tests, then each started module's answers, chosen actions and check-ins (`?summary=1` for the summary alone). Printable at any time; it becomes the *Built, not born* certificate once all 17 badges are earned.
+- Signed-in members only (guests go to the sign-up card), never cached, noindex. The module text is read from each module page's code block (`elb_module_kit()`, cached per page revision). Links: the commit/badge box on each module (which saves the latest answers before opening) and the dashboard.
+- Module pages now order the steps Step 4, Step 5 (test), then the commit/badge box.

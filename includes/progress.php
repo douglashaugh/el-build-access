@@ -478,6 +478,8 @@ add_action( 'wp_enqueue_scripts', function () {
 		'next'     => $next ? array( 'url' => elb_module_url( $next ), 'name' => elb_modules()[ $next ]['name'] ) : null,
 		'test'     => elb_test_state( $rec, $slug, $uid ),
 		'testRest' => esc_url_raw( rest_url( 'elb/v1/test/' . $slug ) ),
+		'print'    => elb_print_url( $slug ),
+		'printAll' => elb_print_url( 'curriculum' ),
 		// Badge art for the completion card: [not tested, tested] for each stage.
 		'art'      => array(
 			'off' => array( elb_badge_svg( $meta['n'], $meta['name'], 'new', 0, 88, 0, false ), elb_badge_svg( $meta['n'], $meta['name'], 'new', 0, 88, 1, true ) ),
@@ -576,6 +578,9 @@ function elb_dashboard_html( $uid ) {
 					<span style="width:<?php echo (int) $pct; ?>%"></span>
 				</div>
 				<p class="elba-dash-sub"><strong><?php echo (int) $j['badges']; ?> of <?php echo (int) $total; ?></strong> badges earned<?php echo $j['committed'] ? ' · ' . (int) $j['committed'] . ' committed, badge on the way' : ''; ?><?php echo $j['tested'] ? ' · ' . (int) $j['tested'] . ' tested' : ''; ?><?php echo $ready ? ' · <a href="' . esc_url( elb_module_url( array_key_first( $ready ) ) . '#elba-test' ) . '">' . count( $ready ) . ( 1 === count( $ready ) ? ' test' : ' tests' ) . ' ready</a>' : ''; // phpcs:ignore ?><?php if ( $guest ) : ?> · <a href="<?php echo esc_url( $join ); ?>">Create a free account</a> to save your answers and track your progress here<?php endif; ?></p>
+				<?php if ( ! $guest ) : ?>
+					<p class="elba-dash-print"><a href="<?php echo esc_url( elb_print_url( 'curriculum' ) ); ?>" target="_blank" rel="noopener">Print your curriculum report</a><?php echo $j['badges'] >= $total ? '' : ' <span>(fills in as you earn badges)</span>'; ?></p>
+				<?php endif; ?>
 			</div>
 			<ul class="elba-stats">
 				<li><b><?php echo (int) $j['started']; ?></b><span>modules started</span></li>

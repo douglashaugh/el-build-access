@@ -132,7 +132,6 @@
 	card.className = 'elt-step elba-finish';
 	card.id = 'elba-finish';
 	var act = R.querySelector('#elt-act');
-	if (act && act.parentNode) { act.parentNode.insertBefore(card, act.nextSibling); }
 
 	/* 5b. Step 5: the module test, open whenever the member is ready (0.7.0). */
 	var tcard = document.createElement('section');
@@ -141,8 +140,13 @@
 	function testOpen() { return !!(C.test && C.test.available); }
 	function tested() { return !!(C.test && C.test.tested); }
 	function art(stage, wk) { var t = tested() ? 1 : 0; return stage === 'mid' ? C.art.mid[wk][t] : C.art[stage][t]; }
-	if (testOpen() && card.parentNode) {
-		card.parentNode.insertBefore(tcard, card.nextSibling);
+	// Order: Step 4, Step 5 (when the test is open to this member), then the commit/badge box.
+	if (act && act.parentNode) {
+		var after = act;
+		if (testOpen()) { act.parentNode.insertBefore(tcard, act.nextSibling); after = tcard; }
+		act.parentNode.insertBefore(card, after.nextSibling);
+	}
+	if (testOpen() && tcard.parentNode) {
 		var nav = R.querySelector('.elt-steps');
 		if (nav && !nav.querySelector('a[href="#elba-test"]')) {
 			var a5 = document.createElement('a');
@@ -167,14 +171,15 @@
 		return '<li class="' + (ok ? 'ok' : '') + '"><span class="elba-tick" aria-hidden="true">' + (ok ? '✓' : '') + '</span>' +
 			(href && !ok ? '<a href="' + href + '">' + text + '</a>' : text) + '</li>';
 	}
-	function update() {
+	function update() { render(); wirePrint(card); }
+	function render() {
 		if (!card.parentNode) { return; }
 		var c = counts(), ready = c.q >= C.needQ && c.ex >= C.needEx;
 		if (done) {
 			card.innerHTML = '<div class="elba-finish-art">' + art('on') + '</div><div class="elba-finish-body">' +
 				'<p class="elt-eyebrow">' + (tested() ? 'Badge earned · all three stars' : 'Badge earned') + '</p><h2>' + esc(C.name) + ': complete</h2>' +
 				'<p>You earned this badge on ' + esc(done) + '. Keep working your punchlist; your answers stay here whenever you want to look back.</p>' +
-				starHint() +
+				starHint() + printLine() +
 				'<p class="elba-finish-btns">' + (C.next ? '<a class="elba-btn" href="' + C.next.url + '">Next: ' + esc(C.next.name) + ' →</a>' : '') +
 				'<a class="elba-link" href="' + C.dash + '">See all your badges</a>' +
 				'<button type="button" class="elba-undo">Not finished after all? Undo</button></p></div>';
@@ -191,7 +196,7 @@
 				item(wk >= C.needWk, 'Tick all ' + C.needWk + ' weekly check-ins (' + wk + ' of ' + C.needWk + ')', wkEl ? '#elba-wk' : '') +
 				(C.verified ? '' : item(false, 'Confirm your email (<a href="' + C.resend + '">resend the link</a>)', '')) +
 				'</ul>' +
-				starHint() +
+				starHint() + printLine() +
 				(C.remind ? '' : '<p class="elba-remind-hint">Want a nudge each week? <a href="' + C.remindUrl + '">Help me stay on track</a></p>') +
 				'<p class="elba-finish-btns">' + (C.next ? '<a class="elba-btn" href="' + C.next.url + '">Next: ' + esc(C.next.name) + ' →</a>' : '') +
 				'<a class="elba-link" href="' + C.dash + '">See all your badges</a>' +
@@ -208,7 +213,7 @@
 			'</ul>' +
 			'<p class="elba-finish-btns"><button type="button" class="elba-btn elba-mark' + (ready ? '' : ' elba-wait') + '"' + (ready ? '' : ' aria-disabled="true"') + '>Mark ' + esc(C.name) + ' complete</button>' +
 			'<span class="elba-finish-note">' + (ready ? 'Ready when you are. The badge follows once you\'ve ticked the ' + C.needWk + ' weekly check-ins.' : 'Your answers save as you go. You can commit when both are done.') + '</span></p>' +
-			starHint() + '</div>';
+			starHint() + printLine() + '</div>';
 		var b = card.querySelector('.elba-mark');
 		b.onclick = ready ? function () { mark(false); } : function () { nudge(c); };
 	}
@@ -217,6 +222,24 @@
 		if (!testOpen()) { return ''; }
 		if (tested()) { return '<p class="elba-star-hint">★ Test passed on ' + esc(C.test.tested) + '.</p>'; }
 		return '<p class="elba-star-hint">★ One star is for passing the test. <a href="#elba-test">Take it in Step 5</a> whenever you\'re ready.</p>';
+	}
+	/* Printable Progress Tracker, or the Badge Report once the module is complete. */
+	function complete() { return !!done && (tested() || !testOpen()); }
+	function printLine() {
+		return '<p class="elba-print"><a href="' + esc(C.print) + '" class="elba-print-go">' +
+			(complete() ? 'Print your badge report' : 'Print your progress tracker') + '</a>' +
+			'<span> · <a href="' + esc(C.printAll) + '" target="_blank" rel="noopener">curriculum report</a></span></p>';
+	}
+	function wirePrint(el) {
+		var a = el.querySelector('.elba-print-go');
+		if (!a) { return; }
+		a.onclick = function (e) {
+			e.preventDefault();
+			// Open the tab now (so it isn't blocked), save the latest answers, then load the report.
+			var w = window.open('', '_blank');
+			var go = function () { if (w) { w.location.href = C.print; } else { location.href = C.print; } };
+			post(C.rest, { f: all() }).then(go, go);
+		};
 	}
 	function renderTest() {
 		if (!tcard.parentNode) { return; }
