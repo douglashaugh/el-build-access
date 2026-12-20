@@ -91,3 +91,13 @@ Release notes for the site's features, a What's New page, and a "New" badge.
   - the five step buttons fit on one line once Step 5 is added;
   - the badge card's print, curriculum report, share, "see all your badges" and undo links are now buttons in the page's own uppercase style.
 - Dashboard: Print and Share are compact outline buttons.
+
+## 0.9.2
+
+- Badge card (committed or earned): every action on one row of buttons, stacked on phones: Next, Share badge, Print, Curriculum report, All badges, Undo.
+- Fix: "Share badge" never appeared on module pages. The share settings now load before the progress script.
+- The share graphic is redesigned: dark, with the badge as the hero. It comes in two shapes:
+  - wide, 1200×630, the link preview for LinkedIn, Facebook and X;
+  - square, 1080×1080, for Instagram, used by the Instagram button and the download.
+- The share panel shows a preview of the square graphic, and downloads either shape.
+- In the curriculum graphic, badges not yet earned are dimmed.

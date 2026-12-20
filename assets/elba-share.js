@@ -52,55 +52,90 @@
 		if (line) { lines.push(line); }
 		return lines;
 	}
-	function draw(card) {
+	/* Shrink a line until it fits $max wide. */
+	function fit(ctx, text, weight, size, family, max) {
+		while (size > 18) {
+			ctx.font = weight + ' ' + size + 'px ' + family;
+			if (ctx.measureText(text).width <= max) { break; }
+			size -= 2;
+		}
+		return size;
+	}
+	function starLine(card) {
+		if (card.kind !== 'module') { return card.date || ''; }
+		var on = '', i;
+		for (i = 0; i < card.max; i++) { on += i < card.level ? '★' : '☆'; }
+		return on + '   ' + card.stars.replace(/^\d+ of \d+ stars: /, '').split(', ').join(' · ');
+	}
+	/* The share graphic: 'wide' 1200x630 (link previews) or 'square' 1080x1080 (Instagram). */
+	function draw(card, shape) {
 		var F = '"Oswald", "Arial Narrow", Arial, sans-serif';
+		var sq = shape === 'square', W = sq ? 1080 : 1200, H = sq ? 1080 : 630;
 		return fonts().then(function () {
 			var c = document.createElement('canvas');
-			c.width = 1200; c.height = 630;
+			c.width = W; c.height = H;
 			var x = c.getContext('2d');
-			x.fillStyle = '#ffffff'; x.fillRect(0, 0, 1200, 630);
-			x.fillStyle = '#fff3ec'; x.fillRect(0, 0, 500, 630);
-			x.fillStyle = '#ff6600'; x.fillRect(0, 0, 1200, 12);
-			var art;
-			if (card.kind === 'module' || card.svg) {
-				art = svgImg(card.svg, 340, card.kind === 'module' ? 401 : 340).then(function (i) {
-					x.drawImage(i, 80, card.kind === 'module' ? 115 : 145, 340, card.kind === 'module' ? 401 : 340);
+			var bg = x.createLinearGradient(0, 0, 0, H);
+			bg.addColorStop(0, '#2c3036'); bg.addColorStop(1, '#1b1e22');
+			x.fillStyle = bg; x.fillRect(0, 0, W, H);
+			var gx = sq ? W / 2 : 300, gy = sq ? 380 : 300, gr = sq ? 430 : 330;
+			var glow = x.createRadialGradient(gx, gy, 10, gx, gy, gr);
+			glow.addColorStop(0, 'rgba(255,102,0,.42)'); glow.addColorStop(1, 'rgba(255,102,0,0)');
+			x.fillStyle = glow; x.fillRect(0, 0, W, H);
+			x.fillStyle = '#ff6600'; x.fillRect(0, 0, W, 10);
+
+			var art, mod = card.kind === 'module' || !!card.svg;
+			if (mod) {
+				var bw = sq ? 400 : 330, bh = card.kind === 'module' ? Math.round(bw * 1.18) : bw;
+				art = svgImg(card.svg, bw, bh).then(function (i) {
+					x.drawImage(i, gx - bw / 2, sq ? 120 : (H - bh) / 2 + 6, bw, bh);
 				});
 			} else {
-				art = Promise.all(card.svgs.map(function (s) { return svgImg(s, 76, 90); })).then(function (imgs) {
-					var cols = 5, w = 84, h = 98, x0 = 250 - (cols * w) / 2, y0 = 315 - (Math.ceil(imgs.length / cols) * h) / 2;
-					imgs.forEach(function (i, k) { x.drawImage(i, x0 + (k % cols) * w + 4, y0 + Math.floor(k / cols) * h, 76, 90); });
+				var cols = sq ? 6 : 5, tw = sq ? 112 : 80, th = Math.round(tw * 1.18), gap = sq ? 18 : 12;
+				var rows = Math.ceil(card.svgs.length / cols), gw = cols * tw + (cols - 1) * gap;
+				var x0 = gx - gw / 2, y0 = sq ? 140 : (H - (rows * th + (rows - 1) * gap)) / 2;
+				art = Promise.all(card.svgs.map(function (sv) { return svgImg(sv, tw, th); })).then(function (imgs) {
+					imgs.forEach(function (i, k) {
+						x.globalAlpha = card.got && !card.got[k] ? 0.28 : 1; // badges not yet earned stay in the background
+						x.drawImage(i, x0 + (k % cols) * (tw + gap), y0 + Math.floor(k / cols) * (th + gap), tw, th);
+					});
+					x.globalAlpha = 1;
 				});
 			}
 			return art.then(function () {
-				var X = 550, W = 590, y = 110;
-				x.fillStyle = '#b84a00'; x.font = '500 26px ' + F;
-				x.fillText('ENGINEERING LEADERSHIP · BUILD', X, y);
-				y += 78;
-				x.fillStyle = '#2b2b2b'; x.font = '700 62px ' + F;
-				wrap(x, card.name, W).slice(0, 2).forEach(function (l) { x.fillText(l, X, y); y += 70; });
-				x.font = '400 44px ' + F;
-				wrap(x, card.headline, W).slice(0, 2).forEach(function (l) { x.fillText(l, X, y); y += 54; });
-				y += 18;
-				if (card.stars) {
-					x.font = '700 44px Arial, sans-serif';
-					for (var k = 0; k < card.max; k++) {
-						x.fillStyle = k < card.level ? '#ff6600' : '#d5d9dd';
-						x.fillText('★', X + k * 48, y);
-					}
-					x.fillStyle = '#4a4f54'; x.font = '400 26px ' + F;
-					x.fillText(card.stars.replace(/^\d+ of \d+ stars: /, ''), X + card.max * 48 + 14, y - 6);
-					y += 50;
+				var X, MW, y, line = starLine(card), size;
+				if (sq) {
+					X = W / 2; MW = W - 140; x.textAlign = 'center';
+					x.fillStyle = '#ff8a3d'; x.font = '500 30px ' + F;
+					x.fillText(card.kicker.toUpperCase(), X, 82);
+					y = 715;
+				} else {
+					X = 600; MW = 550; x.textAlign = 'left';
+					x.fillStyle = '#ff8a3d'; x.font = '500 26px ' + F;
+					x.fillText(card.kicker.toUpperCase(), X, 140);
+					y = 245;
 				}
-				if (card.kind !== 'module') {
-					x.fillStyle = '#4a4f54'; x.font = '400 28px ' + F;
-					wrap(x, card.sub, W).slice(0, 3).forEach(function (l) { x.fillText(l, X, y); y += 38; });
-					y += 8;
+				size = fit(x, card.title.toUpperCase(), '700', sq ? 104 : 96, F, MW);
+				x.fillStyle = '#ffffff'; x.fillText(card.title.toUpperCase(), X, y);
+				y += sq ? 58 : 52;
+				x.fillStyle = '#b9bec4'; fit(x, card.line2, '400', sq ? 32 : 28, F, MW);
+				x.fillText(card.line2, X, y);
+				y += sq ? 78 : 74;
+				x.fillStyle = '#ffffff'; fit(x, card.name, '500', sq ? 50 : 44, F, MW);
+				x.fillText(card.name, X, y);
+				y += sq ? 56 : 50;
+				if (line) {
+					x.fillStyle = '#ffb380'; fit(x, line, '400', sq ? 32 : 28, F + ', "Segoe UI Symbol", Arial', MW);
+					x.fillText(line, X, y);
 				}
-				if (card.date) { x.fillStyle = '#5b5f63'; x.font = '400 26px ' + F; x.fillText(card.date, X, y); }
-				x.fillStyle = '#2c3036'; x.fillRect(500, 560, 700, 70);
-				x.fillStyle = '#ffffff'; x.font = '500 26px ' + F;
-				x.fillText(card.site + '/build', X, 604);
+				// Footer
+				var fy = sq ? H - 74 : H - 60;
+				x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(0, fy, W, H - fy);
+				x.fillStyle = '#ff6600'; x.fillRect(0, fy, W, 3);
+				x.textAlign = 'left'; x.fillStyle = '#ffffff'; x.font = '500 ' + (sq ? 28 : 24) + 'px ' + F;
+				x.fillText('ENGINEERING LEADERSHIP · BUILD', sq ? 60 : 40, fy + (sq ? 48 : 39));
+				x.textAlign = 'right'; x.fillStyle = '#b9bec4'; x.font = '400 ' + (sq ? 28 : 24) + 'px ' + F;
+				x.fillText(card.site + '/build', W - (sq ? 60 : 40), fy + (sq ? 48 : 39));
 				return c;
 			});
 		});
@@ -127,7 +162,8 @@
 			'&organizationName=' + encodeURIComponent('Engineering Leadership') +
 			(d ? '&issueYear=' + d.getFullYear() + '&issueMonth=' + (d.getMonth() + 1) : '') + '&certUrl=' + u : '';
 		var mail = 'mailto:?subject=' + encodeURIComponent(card.name + ' ' + card.headline) + '&body=' + encodeURIComponent(card.text + '\n\n' + card.url);
-		return '<p class="elba-share-lead">Share your ' + (card.kind === 'module' ? 'badge' : 'badges') + ':</p>' +
+		return (img ? '<img class="elba-share-preview" alt="Your badge image" width="180" height="180">' : '') +
+			'<div class="elba-share-main"><p class="elba-share-lead">Share your ' + (card.kind === 'module' ? 'badge' : 'badges') + ':</p>' +
 			'<div class="elba-share-btns">' +
 			'<a class="elba-sh elba-sh-li" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=' + u + '">LinkedIn</a>' +
 			'<a class="elba-sh elba-sh-fb" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=' + u + '">Facebook</a>' +
@@ -139,21 +175,26 @@
 			'<p class="elba-share-more">' +
 			(add ? '<a target="_blank" rel="noopener" href="' + esc(add) + '">Add it to your LinkedIn profile</a> · ' : '') +
 			'<a target="_blank" rel="noopener" href="' + esc(card.url) + '">See your badge page</a>' +
-			(img ? ' · <button type="button" class="elba-share-dl">Download the image</button>' : '') +
+			(img ? ' · Download: <button type="button" class="elba-share-dl">square</button> or <button type="button" class="elba-share-dlw">wide</button>' : '') +
 			' · <button type="button" class="elba-share-stop">Stop sharing</button></p>' +
-			'<p class="elba-share-note" role="status"></p>';
+			'<p class="elba-share-note" role="status"></p></div>';
 	}
 	function show(p, what) {
 		var st = state[what];
-		p.innerHTML = links(st.card, !!st.blob);
+		p.innerHTML = links(st.card, !!st.sq);
 		var note = p.querySelector('.elba-share-note');
-		var file = st.blob ? new File([st.blob], 'el-' + what + '-badge.png', { type: 'image/png' }) : null;
-		function download() {
-			if (!st.blob) { return; }
+		var file = st.sq ? new File([st.sq], 'el-' + what + '-badge.png', { type: 'image/png' }) : null;
+		function save(b, name) {
+			if (!b) { return; }
 			var a = document.createElement('a');
-			a.href = URL.createObjectURL(st.blob); a.download = file.name;
+			a.href = URL.createObjectURL(b); a.download = name;
 			document.body.appendChild(a); a.click(); a.remove();
 		}
+		function download() { save(st.sq, file ? file.name : ''); }
+		var pv = p.querySelector('.elba-share-preview');
+		if (pv && st.sq) { pv.src = URL.createObjectURL(st.sq); }
+		var dw = p.querySelector('.elba-share-dlw');
+		if (dw) { dw.onclick = function () { save(st.blob, 'el-' + what + '-badge-wide.png'); }; }
 		p.querySelector('.elba-sh-ig').onclick = function () {
 			if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
 				navigator.share({ files: [file], text: st.card.text + ' ' + st.card.url }).catch(function () {});
@@ -187,9 +228,10 @@
 		req('POST', S.rest + '/' + what).then(function (card) {
 			S.on = true;
 			state[what] = { card: card, blob: null };
-			return draw(card).then(function (c) {
-				var data = c.toDataURL('image/png');
-				return new Promise(function (r) { c.toBlob(function (b) { state[what].blob = b; r(); }, 'image/png'); })
+			var blob = function (c, k) { return new Promise(function (r) { c.toBlob(function (b) { state[what][k] = b; r(); }, 'image/png'); }); };
+			return Promise.all([draw(card, 'wide'), draw(card, 'square')]).then(function (cs) {
+				var data = cs[0].toDataURL('image/png'); // the wide one is the link preview
+				return Promise.all([blob(cs[0], 'blob'), blob(cs[1], 'sq')])
 					.then(function () { return req('POST', S.rest + '/' + what + '/image', { png: data }); });
 			}).catch(function () {}).then(function () { show(p, what); });
 		}, function (e) {

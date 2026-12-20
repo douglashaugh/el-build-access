@@ -188,10 +188,7 @@
 			card.innerHTML = '<div class="elba-finish-art">' + art('on') + '</div><div class="elba-finish-body">' +
 				'<p class="elt-eyebrow">' + (tested() ? 'Badge earned · all three stars' : 'Badge earned') + '</p><h2>' + esc(C.name) + ': complete</h2>' +
 				'<p>You earned this badge on ' + esc(done) + '. Keep working your punchlist; your answers stay here whenever you want to look back.</p>' +
-				starHint() + printLine() +
-				'<p class="elba-finish-btns">' + (C.next ? '<a class="elba-btn" href="' + C.next.url + '">Next: ' + esc(C.next.name) + ' →</a>' : '') +
-				'<a class="elba-mbtn" href="' + C.dash + '">See all your badges</a>' +
-				'<button type="button" class="elba-undo elba-mbtn elba-mbtn-quiet">Undo badge</button></p></div>';
+				starHint() + actionRow('Undo badge', 'Not finished after all? Undo the badge') + '</div>';
 			card.querySelector('.elba-undo').onclick = function () { mark(true); };
 			return;
 		}
@@ -205,11 +202,9 @@
 				item(wk >= C.needWk, 'Tick all ' + C.needWk + ' weekly check-ins (' + wk + ' of ' + C.needWk + ')', wkEl ? '#elba-wk' : '') +
 				(C.verified ? '' : item(false, 'Confirm your email (<a href="' + C.resend + '">resend the link</a>)', '')) +
 				'</ul>' +
-				starHint() + printLine() +
+				starHint() +
 				(C.remind ? '' : '<p class="elba-remind-hint">Want a nudge each week? <a href="' + C.remindUrl + '">Help me stay on track</a></p>') +
-				'<p class="elba-finish-btns">' + (C.next ? '<a class="elba-btn" href="' + C.next.url + '">Next: ' + esc(C.next.name) + ' →</a>' : '') +
-				'<a class="elba-mbtn" href="' + C.dash + '">See all your badges</a>' +
-				'<button type="button" class="elba-undo elba-mbtn elba-mbtn-quiet">Undo commitment</button></p></div>';
+				actionRow('Undo', 'Not ready after all? Undo the commitment') + '</div>';
 			if (wkEl && !wkEl.id) { wkEl.id = 'elba-wk'; }
 			card.querySelector('.elba-undo').onclick = function () { mark(true); };
 			return;
@@ -234,6 +229,16 @@
 	}
 	/* Printable Progress Tracker, or the Badge Report once the module is complete. */
 	function complete() { return !!done && (tested() || !testOpen()); }
+	/* Committed or earned: every action on one row of buttons (stacked on phones). */
+	function actionRow(undo, undoTitle) {
+		return '<p class="elba-finish-btns elba-menu elba-print elba-row">' +
+			(C.next ? '<a class="elba-btn" href="' + C.next.url + '">Next: ' + esc(C.next.name) + ' →</a>' : '') +
+			(done && window.ELBA_SHARE ? '<a href="#" class="elba-mbtn elba-mbtn-share elba-share-go" data-what="' + esc(C.slug) + '" title="Make a badge image to share">Share badge</a>' : '') +
+			'<a href="' + esc(C.print) + '" class="elba-mbtn elba-print-go" title="' + (complete() ? 'Print your badge report' : 'Print your progress tracker') + '">' + (complete() ? 'Print badge report' : 'Print tracker') + '</a>' +
+			'<a href="' + esc(C.printAll) + '" class="elba-mbtn" target="_blank" rel="noopener" title="Print your curriculum report">Curriculum report</a>' +
+			'<a class="elba-mbtn" href="' + C.dash + '" title="See all your badges">All badges</a>' +
+			'<button type="button" class="elba-undo elba-mbtn elba-mbtn-quiet" title="' + undoTitle + '">' + undo + '</button></p>';
+	}
 	function printLine() {
 		return '<p class="elba-print elba-menu">' +
 			'<a href="' + esc(C.print) + '" class="elba-mbtn elba-print-go">' + (complete() ? 'Print your badge report' : 'Print your progress tracker') + '</a>' +

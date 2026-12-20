@@ -27,6 +27,14 @@ class Test_ELB_Share extends ELB_TestCase {
 		$this->assertSame( 'Pat Example', $card['name'] );
 		$this->assertSame( 'earned the Trust badge', $card['headline'] );
 		$this->assertStringContainsString( '<svg', $card['svg'] );
+		$this->assertSame( 'Trust', $card['title'] );
+		$this->assertSame( 'Badge earned', $card['kicker'] );
+		$this->assertStringContainsString( 'Module 2 of 17', $card['line2'] );
+		$cur = elb_share_card( 'curriculum', $uid );
+		$this->assertSame( '1 of 17 badges', $cur['title'] );
+		$this->assertCount( 17, $cur['got'] );
+		$this->assertTrue( $cur['got'][1] ); // Trust is module 2
+		$this->assertFalse( $cur['got'][0] );
 		$this->assertStringContainsString( 'has earned 1 of 17 badges', elb_share_card( 'curriculum', $uid )['headline'] );
 		$this->assertNull( elb_share_card( 'courage', $uid ) );
 		$this->assertNull( elb_share_card( 'no-such-module', $uid ) );

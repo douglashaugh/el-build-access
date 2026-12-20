@@ -79,8 +79,10 @@ function elb_share_card( $what, $uid ) {
 			return null;
 		}
 		$svgs = array();
+		$got  = array();
 		foreach ( elb_modules() as $slug => $m ) {
 			$st     = $j['mods'][ $slug ];
+			$got[]  = (bool) $st['done'];
 			$svgs[] = $st['done']
 				? elb_badge_svg( $m['n'], $m['name'], 'done', 4, 96, $st['level'], $st['tested'] )
 				: elb_badge_svg( $m['n'], $m['name'], 'new', 0, 96, 0, false ); // only earned badges are shown as such
@@ -89,6 +91,9 @@ function elb_share_card( $what, $uid ) {
 		return array(
 			'kind'     => 'curriculum',
 			'name'     => $name,
+			'title'    => $all ? 'Built, not born' : $j['badges'] . ' of ' . $total . ' badges',
+			'kicker'   => $all ? 'Curriculum complete' : 'Badges earned',
+			'line2'    => 'The Engineering Leadership Build curriculum',
 			'headline' => $all ? 'earned all ' . $total . ' badges' : 'has earned ' . $j['badges'] . ' of ' . $total . ' badges',
 			'sub'      => $all ? 'Built, not born: the Engineering Leadership Build curriculum, complete.' : 'In the Engineering Leadership Build curriculum: one badge for each of the 17 Constants.',
 			'stars'    => '',
@@ -98,6 +103,7 @@ function elb_share_card( $what, $uid ) {
 			'issued'   => $all ? max( array_map( function ( $s ) { return (int) $s['doneAt']; }, $j['mods'] ) ) : 0,
 			'svg'      => $all ? elb_capstone_svg( true, 300 ) : '',
 			'svgs'     => $svgs,
+			'got'      => $got,
 			'beh'      => array(),
 			'site'     => $site,
 		);
@@ -119,6 +125,9 @@ function elb_share_card( $what, $uid ) {
 	return array(
 		'kind'     => 'module',
 		'name'     => $name,
+		'title'    => $d['name'],
+		'kicker'   => $st['tested'] ? 'Badge earned · test passed' : 'Badge earned',
+		'line2'    => 'Module ' . $d['n'] . ' of ' . count( elb_modules() ) . ' · ' . elb_gears()[ elb_modules()[ $what ]['gear'] ][0],
 		'headline' => 'earned the ' . $d['name'] . ' badge',
 		'sub'      => 'Module ' . $d['n'] . ' of the Engineering Leadership Build curriculum.',
 		'stars'    => $st['level'] . ' of ' . $max . ' stars: ' . implode( ', ', $names ),

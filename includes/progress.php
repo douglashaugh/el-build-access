@@ -452,8 +452,9 @@ add_action( 'wp_enqueue_scripts', function () {
 	$req  = elb_requirements();
 	$st0  = elb_module_status( $rec );
 
-	wp_enqueue_script( 'elba-progress', ELB_URL . 'assets/elba-progress.js', array(), ELB_VERSION, true );
+	// The share settings must exist before the progress script draws the badge card.
 	elb_share_enqueue();
+	wp_enqueue_script( 'elba-progress', ELB_URL . 'assets/elba-progress.js', is_user_logged_in() ? array( 'elba-share' ) : array(), ELB_VERSION, true );
 	wp_add_inline_script( 'elba-progress', 'window.ELBA=' . wp_json_encode( array(
 		'rest'     => esc_url_raw( rest_url( 'elb/v1/progress/' . $slug ) ),
 		'nonce'    => wp_create_nonce( 'wp_rest' ),
