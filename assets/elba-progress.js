@@ -134,6 +134,24 @@
 	var act = R.querySelector('#elt-act');
 	if (act && act.parentNode) { act.parentNode.insertBefore(card, act.nextSibling); }
 
+	/* 5b. Step 5: the module test, open whenever the member is ready (0.7.0). */
+	var tcard = document.createElement('section');
+	tcard.className = 'elt-step elba-test-step';
+	tcard.id = 'elba-test';
+	function testOpen() { return !!(C.test && C.test.available); }
+	function tested() { return !!(C.test && C.test.tested); }
+	function art(stage, wk) { var t = tested() ? 1 : 0; return stage === 'mid' ? C.art.mid[wk][t] : C.art[stage][t]; }
+	if (testOpen() && card.parentNode) {
+		card.parentNode.insertBefore(tcard, card.nextSibling);
+		var nav = R.querySelector('.elt-steps');
+		if (nav && !nav.querySelector('a[href="#elba-test"]')) {
+			var a5 = document.createElement('a');
+			a5.href = '#elba-test';
+			a5.innerHTML = '<b>5</b>Test yourself';
+			nav.appendChild(a5);
+		}
+	}
+
 	function counts() {
 		var q = 0, ex = 0;
 		F.forEach(function (e) {
@@ -153,30 +171,27 @@
 		if (!card.parentNode) { return; }
 		var c = counts(), ready = c.q >= C.needQ && c.ex >= C.needEx;
 		if (done) {
-			var T = C.test || {}, tested = T.tested;
-			card.classList.remove('elba-testing');
-			card.innerHTML = '<div class="elba-finish-art">' + (tested ? C.badgeTested : C.badgeOn) + '</div><div class="elba-finish-body">' +
-				'<p class="elt-eyebrow">' + (tested ? 'Tested · three stars' : 'Badge earned · two stars') + '</p><h2>' + esc(C.name) + ': ' + (tested ? 'tested' : 'complete') + '</h2>' +
-				'<p>You earned this badge on ' + esc(done) + '.' + (tested ? ' You passed its test on ' + esc(tested) + (T.best != null ? ', with ' + T.best + ' of ' + T.ask : '') + '.' : ' Keep working your punchlist; your answers stay here whenever you want to look back.') + '</p>' +
-				testBlock(T) +
+			card.innerHTML = '<div class="elba-finish-art">' + art('on') + '</div><div class="elba-finish-body">' +
+				'<p class="elt-eyebrow">' + (tested() ? 'Badge earned · all three stars' : 'Badge earned') + '</p><h2>' + esc(C.name) + ': complete</h2>' +
+				'<p>You earned this badge on ' + esc(done) + '. Keep working your punchlist; your answers stay here whenever you want to look back.</p>' +
+				starHint() +
 				'<p class="elba-finish-btns">' + (C.next ? '<a class="elba-btn" href="' + C.next.url + '">Next: ' + esc(C.next.name) + ' →</a>' : '') +
 				'<a class="elba-link" href="' + C.dash + '">See all your badges</a>' +
 				'<button type="button" class="elba-undo">Not finished after all? Undo</button></p></div>';
 			card.querySelector('.elba-undo').onclick = function () { mark(true); };
-			var go = card.querySelector('.elba-test-go');
-			if (go) { go.onclick = startTest; }
 			return;
 		}
 		if (committed) {
 			var wk = Math.min(c.wk, C.needWk);
 			var wkEl = R.querySelector('[data-k="wk1"]');
-			card.innerHTML = '<div class="elba-finish-art">' + C.badgeMid[wk] + '</div><div class="elba-finish-body">' +
+			card.innerHTML = '<div class="elba-finish-art">' + art('mid', wk) + '</div><div class="elba-finish-body">' +
 				'<p class="elt-eyebrow">Committed</p><h2>' + esc(C.name) + ': now live it</h2>' +
 				'<p>You committed on ' + esc(committed) + '. The badge lands as soon as you\'ve ticked every weekly check-in, at your own pace:</p>' +
 				'<ul class="elba-reqs">' +
 				item(wk >= C.needWk, 'Tick all ' + C.needWk + ' weekly check-ins (' + wk + ' of ' + C.needWk + ')', wkEl ? '#elba-wk' : '') +
 				(C.verified ? '' : item(false, 'Confirm your email (<a href="' + C.resend + '">resend the link</a>)', '')) +
 				'</ul>' +
+				starHint() +
 				(C.remind ? '' : '<p class="elba-remind-hint">Want a nudge each week? <a href="' + C.remindUrl + '">Help me stay on track</a></p>') +
 				'<p class="elba-finish-btns">' + (C.next ? '<a class="elba-btn" href="' + C.next.url + '">Next: ' + esc(C.next.name) + ' →</a>' : '') +
 				'<a class="elba-link" href="' + C.dash + '">See all your badges</a>' +
@@ -185,34 +200,48 @@
 			card.querySelector('.elba-undo').onclick = function () { mark(true); };
 			return;
 		}
-		card.innerHTML = '<div class="elba-finish-art">' + C.badgeOff + '</div><div class="elba-finish-body">' +
+		card.innerHTML = '<div class="elba-finish-art">' + art('off') + '</div><div class="elba-finish-body">' +
 			'<p class="elt-eyebrow">Commit to it</p><h2>Finish ' + esc(C.name) + '</h2>' +
 			'<ul class="elba-reqs">' +
 			item(c.q >= C.needQ, 'Answer all ' + C.needQ + ' reflection questions (' + Math.min(c.q, C.needQ) + ' of ' + C.needQ + ')', '#elt-reflect') +
 			item(c.ex >= C.needEx, 'Pick at least ' + C.needEx + ' actions for the next 30 days (' + Math.min(c.ex, C.needEx) + ' of ' + C.needEx + ')', '#elt-act') +
 			'</ul>' +
 			'<p class="elba-finish-btns"><button type="button" class="elba-btn elba-mark' + (ready ? '' : ' elba-wait') + '"' + (ready ? '' : ' aria-disabled="true"') + '>Mark ' + esc(C.name) + ' complete</button>' +
-			'<span class="elba-finish-note">' + (ready ? 'Ready when you are. The badge follows once you\'ve ticked the ' + C.needWk + ' weekly check-ins.' : 'Your answers save as you go. You can commit when both are done.') + '</span></p></div>';
+			'<span class="elba-finish-note">' + (ready ? 'Ready when you are. The badge follows once you\'ve ticked the ' + C.needWk + ' weekly check-ins.' : 'Your answers save as you go. You can commit when both are done.') + '</span></p>' +
+			starHint() + '</div>';
 		var b = card.querySelector('.elba-mark');
 		b.onclick = ready ? function () { mark(false); } : function () { nudge(c); };
 	}
-	/* 5b. The module test: the third star. */
-	function testBlock(T) {
-		if (T.tested || !T.available) { return ''; }
-		if (T.retryAt && Date.now() / 1000 < T.retryAt) {
-			return '<p class="elba-test-wait">Your last try scored ' + T.lastScore + ' of ' + T.ask + '; you need ' + T.pass + '. You can take the test again from ' + esc(T.retry) + '.</p>';
+	/* A line pointing at the test star, wherever the member is. */
+	function starHint() {
+		if (!testOpen()) { return ''; }
+		if (tested()) { return '<p class="elba-star-hint">★ Test passed on ' + esc(C.test.tested) + '.</p>'; }
+		return '<p class="elba-star-hint">★ One star is for passing the test. <a href="#elba-test">Take it in Step 5</a> whenever you\'re ready.</p>';
+	}
+	function renderTest() {
+		if (!tcard.parentNode) { return; }
+		var T = C.test;
+		tcard.classList.remove('elba-testing');
+		var body;
+		if (T.tested) {
+			body = '<p><strong>Passed on ' + esc(T.tested) + (T.best != null ? ', with ' + T.best + ' of ' + T.ask : '') + '.</strong> That\'s the Tested star for ' + esc(C.name) + '.</p>';
+		} else if (T.retryAt && Date.now() / 1000 < T.retryAt) {
+			body = '<p class="elba-test-wait">Your last try scored ' + T.lastScore + ' of ' + T.ask + '; you need ' + T.pass + '. You can take the test again from ' + esc(T.retry) + ', with a fresh set of questions.</p>';
+		} else {
+			body = '<p>' + T.ask + ' questions drawn from this module and its episode, ' + T.pass + ' right to pass. It isn\'t timed, and you can take it whenever you\'re ready, before or after you earn the badge. Passing adds the Tested star.</p>' +
+				'<p class="elba-finish-btns"><button type="button" class="elba-btn elba-test-go">Take the test</button></p>';
 		}
-		return '<div class="elba-test-cta"><p><strong>Go for the third star.</strong> Take the ' + esc(C.name) + ' test: ' + T.ask +
-			' questions drawn from the module and the book, ' + T.pass + ' right to pass. It isn\'t timed.</p>' +
-			'<button type="button" class="elba-btn elba-test-go">Take the test</button></div>';
+		tcard.innerHTML = '<p class="elt-eyebrow">Step 5</p><h2>Test yourself</h2>' + body;
+		var go = tcard.querySelector('.elba-test-go');
+		if (go) { go.onclick = startTest; }
 	}
 	function startTest() {
-		var b = card.querySelector('.elba-test-go');
+		var b = tcard.querySelector('.elba-test-go');
 		if (b) { b.disabled = true; b.textContent = 'Loading…'; }
 		post(C.testRest + '/start', {}).then(function (j) {
 			var qs = j.questions || [];
-			card.classList.add('elba-testing');
-			card.innerHTML = '<div class="elba-test"><p class="elt-eyebrow">' + esc(C.name) + ' test</p><h2>' + qs.length + ' questions</h2>' +
+			tcard.classList.add('elba-testing');
+			tcard.innerHTML = '<div class="elba-test"><p class="elt-eyebrow">Step 5 · ' + esc(C.name) + ' test</p><h2>' + qs.length + ' questions</h2>' +
 				'<p>Choose one answer for each. ' + j.pass + ' right to pass.</p><form class="elba-test-form">' +
 				qs.map(function (q, i) {
 					return '<fieldset class="elba-q"><legend><span class="elba-q-n">' + (i + 1) + '</span>' + esc(q.q) + '</legend>' +
@@ -222,16 +251,16 @@
 				}).join('') +
 				'<p class="elba-finish-btns"><button type="submit" class="elba-btn">Submit my answers</button>' +
 				'<button type="button" class="elba-link elba-test-cancel">Cancel</button></p></form></div>';
-			card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-			card.querySelector('.elba-test-cancel').onclick = function () { update(); };
-			card.querySelector('form').onsubmit = function (e) {
+			tcard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			tcard.querySelector('.elba-test-cancel').onclick = function () { renderTest(); };
+			tcard.querySelector('form').onsubmit = function (e) {
 				e.preventDefault();
 				var answers = {};
 				qs.forEach(function (q) {
-					var c = card.querySelector('input[name="q' + q.id + '"]:checked');
+					var c = tcard.querySelector('input[name="q' + q.id + '"]:checked');
 					if (c) { answers[q.id] = parseInt(c.value, 10); }
 				});
-				var sb = card.querySelector('button[type="submit"]');
+				var sb = tcard.querySelector('button[type="submit"]');
 				sb.disabled = true; sb.textContent = 'Checking…';
 				post(C.testRest + '/submit', { answers: answers }).then(showResult).catch(function (e2) {
 					say((e2 && e2.message) || 'Something went wrong. Try again.', 'err');
@@ -240,25 +269,25 @@
 			};
 		}).catch(function (e) {
 			say((e && e.message) || 'The test couldn\'t start. Try again.', 'err');
-			update();
+			renderTest();
 		});
 	}
 	function showResult(j) {
 		C.test = j.test;
 		if (j.passed) {
-			update();
-			card.classList.add('elba-pop');
+			renderTest(); update();
+			tcard.classList.add('elba-pop'); card.classList.add('elba-pop');
 			card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-			say('Test passed: ' + j.score + ' of ' + j.total, 'ok');
+			say('Test passed: ' + j.score + ' of ' + j.total + '. Tested star earned.', 'ok');
 			return;
 		}
-		card.innerHTML = '<div class="elba-test"><p class="elt-eyebrow">Not this time</p><h2>' + j.score + ' of ' + j.total + '</h2>' +
-			'<p>You need ' + j.test.pass + ' to pass. These are the questions to revisit in the module and the book:</p>' +
+		tcard.innerHTML = '<div class="elba-test"><p class="elt-eyebrow">Not this time</p><h2>' + j.score + ' of ' + j.total + '</h2>' +
+			'<p>You need ' + j.test.pass + ' to pass. These are the questions to revisit in the module and the episode:</p>' +
 			'<ul class="elba-missed">' + j.missed.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>' +
 			'<p>You can take the test again from ' + esc(j.test.retry) + '. You\'ll get a fresh set of questions.</p>' +
 			'<p class="elba-finish-btns"><button type="button" class="elba-btn elba-test-back">Back to the module</button></p></div>';
-		card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-		card.querySelector('.elba-test-back').onclick = function () { update(); };
+		tcard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		tcard.querySelector('.elba-test-back').onclick = function () { renderTest(); };
 	}
 	function mark(undo) {
 		var b = card.querySelector('button');
@@ -269,7 +298,7 @@
 		}).then(function (j) {
 			C.badges = j.badges;
 			var st = (j && j.status) || {};
-			if (undo) { done = ''; committed = ''; if (C.test) { C.test.tested = ''; C.test.retryAt = 0; } }
+			if (undo) { done = ''; committed = ''; }
 			else {
 				committed = committed || today();
 				if (st.done && !done) { done = today(); }
@@ -333,5 +362,7 @@
 	}
 
 	update();
+	renderTest();
+	if (location.hash === '#elba-test' && tcard.parentNode) { setTimeout(function () { tcard.scrollIntoView({ block: 'start' }); }, 0); }
 	if (ask) { offer(); } else if (push) { save(); }
 }());

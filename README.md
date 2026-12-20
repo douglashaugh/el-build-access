@@ -48,7 +48,15 @@ Release notes for the site's features, a What's New page, and a "New" badge.
 
 - Every badge shows three stars: **1 Committed** (reflections, actions, marked complete), **2 Earned** (all weekly check-ins ticked, email confirmed), **3 Tested** (passed the module's test). Tested badges also get a dark ring inside the gear.
 - Questions live in **Build tests** in WP admin (CPT `elb_question`, admins only, not in the REST API). Each has a module, four options, the correct one, a source and a reviewer note. Drafts read as *Needs proofing*; **Approve** (Publish) puts a question into use. The list filters by module and shows how many are approved per module.
-- A test draws 10 approved questions at random; 8 right passes (filter `elb_test_rules`: `ask`, `pass`, `cooldown`, `expires`). It opens after the badge is earned. A failed attempt shows which questions were missed, never the answers, and can be retried after 24 hours with a fresh draw.
+- A test draws 10 approved questions at random; 8 right passes (filter `elb_test_rules`: `ask`, `pass`, `cooldown`, `expires`). Since 0.7.0 it is open at any time (see below). A failed attempt shows which questions were missed, never the answers, and can be retried after 24 hours with a fresh draw.
 - Members see tests only when **Show tests to members** is on (Settings → Build Access) and the module has at least 10 approved questions. Admins can always try a test once it has enough questions.
 - Routes: `POST elb/v1/test/<slug>/start`, `POST elb/v1/test/<slug>/submit` (`{answers:{id:index}}`), and `POST elb/v1/questions/import` (admins; creates drafts, skips duplicates).
-- Progress record keys: `tested`, `testFail`, `test` (attempts, best, last, lastScore). Undo clears them. Exported with the member's data.
+- Progress record keys: `tested`, `testFail`, `test` (attempts, best, last, lastScore). Exported with the member's data.
+
+
+## Stars in any order and Step 5 (0.7.0)
+
+- The three stars are separate achievements, earned in any order: **Committed**, **Earned** (all weekly check-ins, email confirmed) and **Tested**. The badge shows how many the member has; a passed test always draws the dark ring, even before the badge is earned. `elb_module_status()` returns `level` (0–3 stars); `state` describes the gear (`tested` only when earned and tested).
+- Any signed-in member can take a module's test, before committing or earning. Undo on the completion card no longer clears a passed test.
+- Module pages add **Step 5: Test yourself** after the completion card (and a "5 Test yourself" link in the step list), when the test is open to the member. `#elba-test` jumps to it.
+- The dashboard tags started modules whose test is open and not yet passed with **Test ready**, and counts them in the summary line. Weekly reminder emails list the same tests (`elb_remind_tests()`), so a member with tests ready but no check-ins left still gets a reminder.

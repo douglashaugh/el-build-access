@@ -115,7 +115,10 @@ function elb_module_status( $rec ) {
 	$done        = ! empty( $rec['done'] );
 	$committedAt = ! empty( $rec['committed'] ) ? (int) $rec['committed'] : ( $done ? (int) $rec['done'] : 0 );
 	$committed   = $committedAt > 0;
-	$tested      = $done && ! empty( $rec['tested'] );
+	// Since 0.7.0 the three stars are separate achievements, earned in any order:
+	// committed, earned (all weekly check-ins) and tested (passed the module test).
+	$tested      = ! empty( $rec['tested'] );
+	$started     = $started || $tested;
 	// Four checkpoints to commit: opened, reflected, chose actions, committed.
 	$steps = ( $started ? 1 : 0 ) + ( $c['q'] >= $req['need_q'] ? 1 : 0 ) + ( $c['ex'] >= $req['need_ex'] ? 1 : 0 ) + ( $committed ? 1 : 0 );
 	return array(
@@ -130,9 +133,9 @@ function elb_module_status( $rec ) {
 		'doneAt'      => $done ? (int) $rec['done'] : 0,
 		'tested'      => $tested,
 		'testedAt'    => $tested ? (int) $rec['tested'] : 0,
-		'level'       => $tested ? 3 : ( $done ? 2 : ( $committed ? 1 : 0 ) ), // stars
+		'level'       => ( $committed ? 1 : 0 ) + ( $done ? 1 : 0 ) + ( $tested ? 1 : 0 ), // stars, 0-3
 		'steps'       => $steps,
-		'state'       => $tested ? 'tested' : ( $done ? 'done' : ( $committed ? 'committed' : ( $started ? 'progress' : 'new' ) ) ),
+		'state'       => $done && $tested ? 'tested' : ( $done ? 'done' : ( $committed ? 'committed' : ( $started ? 'progress' : 'new' ) ) ),
 	);
 }
 
@@ -242,17 +245,28 @@ function elb_star_path( $cx, $cy, $r ) {
 }
 
 /**
- * One badge: the gear, plus a row of three stars under it for the badge level
- * (1 Committed, 2 Earned, 3 Tested). Every state uses the same size so the wall lines up.
- * $state: tested | done | committed | progress | new.
+ * One badge: the gear, plus a row of three stars under it, one each for Committed,
+ * Earned and Tested (in any order). Every state uses the same size so the wall lines up.
+ * $state: tested | done | committed | progress | new (the gear drawing).
  * $steps: 0–4 checkpoints for progress; for committed, weekly check-ins ticked (0–4).
+ * $stars: stars to fill (default: from $state). $ring: draw the dark tested ring
+ * (default: $state is tested); a module can be tested before it is earned.
  */
-function elb_badge_svg( $n, $name, $state, $steps = 0, $size = 96 ) {
-	$level = array( 'tested' => 3, 'done' => 2, 'committed' => 1 )[ $state ] ?? 0;
+function elb_badge_svg( $n, $name, $state, $steps = 0, $size = 96, $stars = null, $ring = null ) {
+	$level = null === $stars ? ( array( 'tested' => 3, 'done' => 2, 'committed' => 1 )[ $state ] ?? 0 ) : max( 0, min( 3, (int) $stars ) );
+	$ring  = null === $ring ? 'tested' === $state : (bool) $ring;
+	if ( 'done' === $state && $ring ) {
+		$state = 'tested';
+	}
 	if ( 'committed' === $state ) {
 		list( $label, $inner ) = elb_badge_committed_parts( $n, $name, $steps );
 	} else {
 		list( $label, $inner ) = elb_badge_parts( $n, $name, $state, $steps );
+	}
+	if ( $ring && 'tested' !== $state ) {
+		// Tested but not yet earned: the same dark ring, just inside the teeth.
+		$inner .= '<circle cx="50" cy="50" r="35.5" fill="none" stroke="#2c3036" stroke-opacity=".85" stroke-width="3"/>';
+		$label .= ', test passed';
 	}
 	$stars = '';
 	foreach ( array( 36, 50, 64 ) as $i => $x ) {
@@ -388,7 +402,7 @@ function elb_rest_save( WP_REST_Request $req ) {
 	return rest_ensure_response( array( 'ok' => true, 'status' => elb_module_status( $rec ), 'awarded' => $awarded, 'badges' => elb_journey( $uid )['badges'] ) );
 }
 
-/** Commit to the module (or, with undo, start it over: committed and any badge are cleared). */
+/** Commit to the module (or, with undo, start it over: committed and the earned badge are cleared; a passed test stays). */
 function elb_rest_complete( WP_REST_Request $req ) {
 	$uid  = get_current_user_id();
 	$slug = $req['slug'];
@@ -397,7 +411,6 @@ function elb_rest_complete( WP_REST_Request $req ) {
 	if ( $req->get_param( 'undo' ) ) {
 		$rec['done']      = 0;
 		$rec['committed'] = 0;
-		unset( $rec['tested'], $rec['testFail'] );
 	} else {
 		$st = elb_module_status( $rec );
 		if ( ! $st['ready'] ) {
@@ -463,14 +476,16 @@ add_action( 'wp_enqueue_scripts', function () {
 		'q'        => $req['q'],
 		'dash'     => elb_dashboard_url(),
 		'next'     => $next ? array( 'url' => elb_module_url( $next ), 'name' => elb_modules()[ $next ]['name'] ) : null,
-		'badgeOn'  => elb_badge_svg( $meta['n'], $meta['name'], 'done', 4, 88 ),
-		'badgeTested' => elb_badge_svg( $meta['n'], $meta['name'], 'tested', 4, 88 ),
 		'test'     => elb_test_state( $rec, $slug, $uid ),
 		'testRest' => esc_url_raw( rest_url( 'elb/v1/test/' . $slug ) ),
-		'badgeOff' => elb_badge_svg( $meta['n'], $meta['name'], 'new', 0, 88 ),
-		'badgeMid' => array_map( function ( $w ) use ( $meta ) {
-			return elb_badge_svg( $meta['n'], $meta['name'], 'committed', $w, 88 );
-		}, range( 0, (int) $req['need_wk'] ) ),
+		// Badge art for the completion card: [not tested, tested] for each stage.
+		'art'      => array(
+			'off' => array( elb_badge_svg( $meta['n'], $meta['name'], 'new', 0, 88, 0, false ), elb_badge_svg( $meta['n'], $meta['name'], 'new', 0, 88, 1, true ) ),
+			'on'  => array( elb_badge_svg( $meta['n'], $meta['name'], 'done', 4, 88, 2, false ), elb_badge_svg( $meta['n'], $meta['name'], 'done', 4, 88, 3, true ) ),
+			'mid' => array_map( function ( $w ) use ( $meta ) {
+				return array( elb_badge_svg( $meta['n'], $meta['name'], 'committed', $w, 88, 1, false ), elb_badge_svg( $meta['n'], $meta['name'], 'committed', $w, 88, 2, true ) );
+			}, range( 0, (int) $req['need_wk'] ) ),
+		),
 	) ) . ';', 'before' );
 } );
 
@@ -535,6 +550,16 @@ function elb_dashboard_html( $uid ) {
 	$req   = elb_requirements();
 	$pct   = $total ? round( 100 * $j['badges'] / $total ) : 0;
 	$next  = elb_next_module( $j );
+	// Modules the member has started whose test is open to them and not yet passed.
+	$ready = array();
+	if ( ! $guest ) {
+		$p = elb_progress_get( $uid );
+		foreach ( $j['mods'] as $slug => $st ) {
+			if ( $st['started'] && elb_test_ready( $p[ $slug ] ?? array(), $slug, $uid ) ) {
+				$ready[ $slug ] = true;
+			}
+		}
+	}
 
 	ob_start();
 	?>
@@ -550,7 +575,7 @@ function elb_dashboard_html( $uid ) {
 				<div class="elba-meter" role="progressbar" aria-valuemin="0" aria-valuemax="<?php echo (int) $total; ?>" aria-valuenow="<?php echo (int) $j['badges']; ?>" aria-label="Badges earned">
 					<span style="width:<?php echo (int) $pct; ?>%"></span>
 				</div>
-				<p class="elba-dash-sub"><strong><?php echo (int) $j['badges']; ?> of <?php echo (int) $total; ?></strong> badges earned<?php echo $j['committed'] ? ' · ' . (int) $j['committed'] . ' committed, badge on the way' : ''; ?><?php if ( $guest ) : ?> · <a href="<?php echo esc_url( $join ); ?>">Create a free account</a> to save your answers and track your progress here<?php endif; ?></p>
+				<p class="elba-dash-sub"><strong><?php echo (int) $j['badges']; ?> of <?php echo (int) $total; ?></strong> badges earned<?php echo $j['committed'] ? ' · ' . (int) $j['committed'] . ' committed, badge on the way' : ''; ?><?php echo $j['tested'] ? ' · ' . (int) $j['tested'] . ' tested' : ''; ?><?php echo $ready ? ' · <a href="' . esc_url( elb_module_url( array_key_first( $ready ) ) . '#elba-test' ) . '">' . count( $ready ) . ( 1 === count( $ready ) ? ' test' : ' tests' ) . ' ready</a>' : ''; // phpcs:ignore ?><?php if ( $guest ) : ?> · <a href="<?php echo esc_url( $join ); ?>">Create a free account</a> to save your answers and track your progress here<?php endif; ?></p>
 			</div>
 			<ul class="elba-stats">
 				<li><b><?php echo (int) $j['started']; ?></b><span>modules started</span></li>
@@ -564,7 +589,7 @@ function elb_dashboard_html( $uid ) {
 			$m  = $mods[ $next ];
 			?>
 			<div class="elba-next">
-				<div class="elba-next-art"><?php echo elb_badge_svg( $m['n'], $m['name'], $st['state'], $st['steps'], 72 ); // phpcs:ignore ?></div>
+				<div class="elba-next-art"><?php echo elb_badge_svg( $m['n'], $m['name'], $st['state'], 'committed' === $st['state'] ? $st['wk'] : $st['steps'], 72, $st['level'], $st['tested'] ); // phpcs:ignore ?></div>
 				<div class="elba-next-body">
 					<p class="elba-eyebrow"><?php echo $st['started'] ? 'Pick up where you left off' : 'Up next'; ?></p>
 					<p class="elba-next-title">Module <?php echo (int) $m['n']; ?>: <?php echo esc_html( $m['name'] ); ?></p>
@@ -616,16 +641,16 @@ function elb_dashboard_html( $uid ) {
 							?>
 							<li class="elba-b elba-b-<?php echo esc_attr( $st['state'] ); ?>">
 								<a href="<?php echo esc_url( elb_module_url( $slug ) ); ?>">
-									<?php echo elb_badge_svg( $m['n'], $m['name'], $st['state'], 'committed' === $st['state'] ? $st['wk'] : $st['steps'], 84 ); // phpcs:ignore ?>
+									<?php echo elb_badge_svg( $m['n'], $m['name'], $st['state'], 'committed' === $st['state'] ? $st['wk'] : $st['steps'], 84, $st['level'], $st['tested'] ); // phpcs:ignore ?>
 									<span class="elba-b-name"><?php echo esc_html( $label ); ?></span>
 									<span class="elba-b-st">
 										<?php
-										if ( $st['tested'] ) {
-											echo esc_html( 'Tested ' . wp_date( 'M j', $st['testedAt'] ) );
-										} elseif ( $st['done'] ) {
-											echo esc_html( 'Earned ' . wp_date( 'M j', $st['doneAt'] ) );
+										if ( $st['done'] ) {
+											echo esc_html( ( $st['tested'] ? 'Earned and tested' : 'Earned ' . wp_date( 'M j', $st['doneAt'] ) ) );
 										} elseif ( $st['committed'] ) {
-											echo esc_html( 'Committed · ' . min( $st['wk'], $req['need_wk'] ) . ' of ' . $req['need_wk'] . ' check-ins' );
+											echo esc_html( 'Committed · ' . min( $st['wk'], $req['need_wk'] ) . ' of ' . $req['need_wk'] . ' check-ins' . ( $st['tested'] ? ' · tested' : '' ) );
+										} elseif ( $st['tested'] ) {
+											echo esc_html( 'Tested ' . wp_date( 'M j', $st['testedAt'] ) );
 										} elseif ( $st['started'] ) {
 											echo esc_html( $st['steps'] . ' of 4 steps' );
 										} elseif ( $guest && $slug === $next ) {
@@ -635,6 +660,9 @@ function elb_dashboard_html( $uid ) {
 										}
 										?>
 									</span>
+									<?php if ( isset( $ready[ $slug ] ) ) : ?>
+										<span class="elba-b-test">Test ready</span>
+									<?php endif; ?>
 								</a>
 							</li>
 						<?php endforeach; ?>
@@ -655,15 +683,15 @@ function elb_dashboard_html( $uid ) {
 		<div class="elba-dash-foot">
 			<ul class="elba-legend" aria-label="Badge states">
 				<?php if ( elb_tests_on() ) : ?>
-					<li><?php echo elb_badge_svg( 1, 'Example', 'tested', 4, 30 ); // phpcs:ignore ?> Tested ★★★</li>
+					<li><?php echo elb_badge_svg( 1, 'Example', 'tested', 4, 30 ); // phpcs:ignore ?> All three ★★★</li>
 				<?php endif; ?>
-				<li><?php echo elb_badge_svg( 1, 'Example', 'done', 4, 30 ); // phpcs:ignore ?> Earned ★★</li>
-				<li><?php echo elb_badge_svg( 1, 'Example', 'committed', 2, 30 ); // phpcs:ignore ?> Committed ★</li>
+				<li><?php echo elb_badge_svg( 1, 'Example', 'done', 4, 30 ); // phpcs:ignore ?> Earned</li>
+				<li><?php echo elb_badge_svg( 1, 'Example', 'committed', 2, 30 ); // phpcs:ignore ?> Committed</li>
 				<li><?php echo elb_badge_svg( 1, 'Example', 'progress', 2, 30 ); // phpcs:ignore ?> In progress</li>
 				<li><?php echo elb_badge_svg( 1, 'Example', 'new', 0, 30 ); // phpcs:ignore ?> Not started</li>
 			</ul>
 			<p>
-				Each badge has up to three stars. One when you commit: answer all <?php echo (int) $req['need_q']; ?> reflection questions, pick at least <?php echo (int) $req['need_ex']; ?> actions and mark the module complete. Two when you've earned it: tick all <?php echo (int) $req['need_wk']; ?> weekly check-ins, at your own pace<?php echo $guest ? '' : ' (with your email confirmed)'; ?>.<?php if ( elb_tests_on() ) : ?> Three when you pass its test.<?php endif; ?>
+				Each badge has up to <?php echo elb_tests_on() ? 'three stars, earned in any order' : 'two stars'; ?>. A star for committing: answer all <?php echo (int) $req['need_q']; ?> reflection questions, pick at least <?php echo (int) $req['need_ex']; ?> actions and mark the module complete. A star for earning the badge: tick all <?php echo (int) $req['need_wk']; ?> weekly check-ins, at your own pace<?php echo $guest ? '' : ' (with your email confirmed)'; ?>.<?php if ( elb_tests_on() ) : ?> And a star for passing the module's test, which you can take whenever you're ready. Passed tests get a dark ring.<?php endif; ?>
 				<?php if ( $guest ) : ?>
 					Progress is saved with a free account, and your answers aren't shown to anyone else on the site. <a href="<?php echo esc_url( $join ); ?>">Create your account</a>
 				<?php else : ?>

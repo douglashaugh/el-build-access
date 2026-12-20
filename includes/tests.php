@@ -1,10 +1,10 @@
 <?php
 /**
- * Module tests: the third badge level (0.6.0).
+ * Module tests: the Tested star (0.6.0; since 0.7.0 open before the badge is earned).
  *
- * Levels: 1 star Committed, 2 stars Earned (all weekly check-ins ticked), 3 stars Tested.
- * Each module has a bank of multiple-choice questions (CPT elb_question, admin only). A member
- * who has earned a module's badge can take its test: ELB test rules draw `ask` approved questions
+ * Three stars per badge, earned in any order: Committed, Earned (all weekly check-ins ticked)
+ * and Tested. Each module has a bank of multiple-choice questions (CPT elb_question, admin only).
+ * Any signed-in member can take a module's test (Step 5 on the module page): ELB test rules draw `ask` approved questions
  * at random and `pass` correct answers passes. A failed attempt can be retried after `cooldown`;
  * the member sees which questions they missed, never the right answers.
  *
@@ -77,7 +77,11 @@ add_action( 'init', function () {
 
 /** Approved question ids for a module. */
 function elb_test_question_ids( $slug, $status = 'publish' ) {
-	return get_posts( array(
+	// The dashboard asks for every module, so approved lists are cached for the request (cleared when any question changes).
+	if ( 'publish' === $status && isset( $GLOBALS['elb_q_cache'][ $slug ] ) ) {
+		return $GLOBALS['elb_q_cache'][ $slug ];
+	}
+	$ids = get_posts( array(
 		'post_type'      => ELB_QTYPE,
 		'post_status'    => $status,
 		'posts_per_page' => -1,
@@ -86,7 +90,28 @@ function elb_test_question_ids( $slug, $status = 'publish' ) {
 		'meta_key'       => '_elbq_module', // phpcs:ignore WordPress.DB.SlowDBQuery
 		'meta_value'     => $slug,          // phpcs:ignore WordPress.DB.SlowDBQuery
 	) );
+	if ( 'publish' === $status ) {
+		$GLOBALS['elb_q_cache'][ $slug ] = $ids;
+	}
+	return $ids;
 }
+
+/** Any question created, approved, edited or deleted: forget the cached lists. */
+function elb_test_forget_cache( $id = 0 ) {
+	if ( ! $id || ELB_QTYPE === get_post_type( $id ) ) {
+		$GLOBALS['elb_q_cache'] = array();
+	}
+}
+add_action( 'transition_post_status', function ( $new, $old, $post ) {
+	elb_test_forget_cache( $post->ID );
+}, 10, 3 );
+add_action( 'deleted_post', 'elb_test_forget_cache' );
+foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $elb_h ) {
+	add_action( $elb_h, function ( $mid, $id ) {
+		elb_test_forget_cache( is_array( $id ) ? 0 : $id );
+	}, 10, 2 );
+}
+unset( $elb_h );
 
 function elb_test_question( $id ) {
 	$p = get_post( $id );
@@ -161,6 +186,12 @@ function elb_test_state( $rec, $slug, $uid ) {
 	return $out;
 }
 
+/** Open to this member, not passed and not waiting out a failed try: the "Test ready" nudge. Since 0.7.0 the test doesn't wait for the badge. */
+function elb_test_ready( $rec, $slug, $uid ) {
+	$ts = elb_test_state( is_array( $rec ) ? $rec : array(), $slug, $uid );
+	return $ts['available'] && ! $ts['tested'] && ! $ts['retryAt'];
+}
+
 /* ── REST: start and submit an attempt ─────────────────────────────────────── */
 
 add_action( 'rest_api_init', function () {
@@ -226,9 +257,6 @@ function elb_rest_test_start( WP_REST_Request $req ) {
 	$ts   = elb_test_state( $rec, $slug, $uid );
 	if ( ! $ts['available'] ) {
 		return new WP_Error( 'elb_test_unavailable', 'The test for this module isn\'t open yet.', array( 'status' => 403 ) );
-	}
-	if ( ! $st['done'] ) {
-		return new WP_Error( 'elb_test_not_earned', 'Earn this module\'s badge first: tick all its weekly check-ins.', array( 'status' => 400 ) );
 	}
 	if ( $st['tested'] ) {
 		return new WP_Error( 'elb_test_done', 'You\'ve already passed this test.', array( 'status' => 400 ) );

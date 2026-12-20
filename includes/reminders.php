@@ -62,10 +62,29 @@ function elb_remind_stop_url( $uid ) {
 }
 
 /** Send one member their reminder. Returns true when an email went out. */
+/** Modules the member has started whose test is open and not yet passed (0.7.0). */
+function elb_remind_tests( $uid ) {
+	$mods = elb_modules();
+	$out  = array();
+	foreach ( elb_progress_get( $uid ) as $slug => $rec ) {
+		if ( ! is_array( $rec ) || ! isset( $mods[ $slug ] ) || ! elb_module_status( $rec )['started'] ) {
+			continue;
+		}
+		if ( elb_test_ready( $rec, $slug, $uid ) ) {
+			$out[ $slug ] = array(
+				'name' => $mods[ $slug ]['name'],
+				'url'  => elb_module_url( $slug ) . '#elba-test',
+			);
+		}
+	}
+	return $out;
+}
+
 function elb_remind_send( $uid ) {
-	$user = get_userdata( $uid );
-	$mods = elb_remind_modules( $uid );
-	if ( ! $user || ! $mods ) {
+	$user  = get_userdata( $uid );
+	$mods  = elb_remind_modules( $uid );
+	$tests = elb_remind_tests( $uid );
+	if ( ! $user || ( ! $mods && ! $tests ) ) {
 		return false;
 	}
 	$req   = elb_requirements();
@@ -74,12 +93,22 @@ function elb_remind_send( $uid ) {
 	foreach ( $mods as $m ) {
 		$lines[] = sprintf( "- %s: %d of %d ticked\n  %s", $m['name'], $m['wk'], $req['need_wk'], $m['url'] );
 	}
+	$tlines = array();
+	foreach ( $tests as $m ) {
+		$tlines[] = sprintf( "- %s test\n  %s", $m['name'], $m['url'] );
+	}
 	$stop = elb_remind_stop_url( $uid );
-	$body = "Hi {$name},\n\n"
-		. "Here's your weekly check-in for Build. These are the modules you've committed to, and how many of their \"Every week: did I...\" habits you've ticked:\n\n"
-		. implode( "\n\n", $lines ) . "\n\n"
-		. "Take a few minutes to look back on your week. Tick each habit when you've practised it, at your own pace. Each badge lands as soon as its last one is ticked.\n\n"
-		. "You're getting this because you turned on \"Help me stay on track\". To stop these emails: {$stop}\n"
+	$body = "Hi {$name},\n\n" . "Here's your weekly check-in for Build.\n\n";
+	if ( $mods ) {
+		$body .= "These are the modules you've committed to, and how many of their \"Every week: did I...\" habits you've ticked:\n\n"
+			. implode( "\n\n", $lines ) . "\n\n"
+			. "Take a few minutes to look back on your week. Tick each habit when you've practised it, at your own pace. Each badge lands as soon as its last one is ticked.\n\n";
+	}
+	if ( $tests ) {
+		$body .= ( 1 === count( $tests ) ? 'A test is' : 'These tests are' ) . " ready for you. Each is " . elb_test_rules()['ask'] . " questions on the module and its episode, and passing earns the module's Tested star:\n\n"
+			. implode( "\n\n", $tlines ) . "\n\n";
+	}
+	$body .= "You're getting this because you turned on \"Help me stay on track\". To stop these emails: {$stop}\n"
 		. "Or turn them off on your dashboard: " . elb_dashboard_url() . "\n\n"
 		. "Engineering Leadership\n";
 	$headers = array( 'List-Unsubscribe: <' . $stop . '>' );

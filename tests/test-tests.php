@@ -1,5 +1,5 @@
 <?php
-/** Module tests: the third star. */
+/** Module tests: the Tested star (any order since 0.7.0). */
 class Test_ELB_Tests extends ELB_TestCase {
 
 	protected $server;
@@ -83,12 +83,49 @@ class Test_ELB_Tests extends ELB_TestCase {
 		$this->assertSame( 401, $this->req( 'POST', '/elb/v1/test/trust/start' )->get_status() );
 	}
 
-	public function test_must_earn_the_badge_first() {
+	public function test_can_take_it_before_committing_or_earning() {
 		$this->bank();
 		$uid = self::factory()->user->create();
-		elb_progress_put( $uid, array( 'trust' => $this->committed_record( 1, 2 ) ) );
 		wp_set_current_user( $uid );
-		$this->assertSame( 'elb_test_not_earned', $this->req( 'POST', '/elb/v1/test/trust/start' )->get_data()['code'] );
+		$qs = $this->req( 'POST', '/elb/v1/test/trust/start' )->get_data()['questions'];
+		$this->assertCount( 10, $qs );
+		$this->assertTrue( $this->req( 'POST', '/elb/v1/test/trust/submit', array( 'answers' => $this->answer_all( $qs, 9 ) ) )->get_data()['passed'] );
+		$st = elb_module_status( elb_progress_get( $uid )['trust'] );
+		$this->assertTrue( $st['tested'] );
+		$this->assertFalse( $st['committed'] );
+		$this->assertSame( 1, $st['level'] );
+		$this->assertSame( 'progress', $st['state'] ); // the gear still shows the module as under way
+		$this->assertTrue( $st['started'] );
+	}
+
+	public function test_stars_add_up_in_any_order() {
+		$this->bank();
+		$uid = self::factory()->user->create();
+		elb_progress_put( $uid, array( 'trust' => $this->committed_record( 1, 2 ) ) ); // committed, 2 of 4 check-ins
+		wp_set_current_user( $uid );
+		$qs = $this->req( 'POST', '/elb/v1/test/trust/start' )->get_data()['questions'];
+		$this->req( 'POST', '/elb/v1/test/trust/submit', array( 'answers' => $this->answer_all( $qs, 10 ) ) );
+		$st = elb_module_status( elb_progress_get( $uid )['trust'] );
+		$this->assertSame( 2, $st['level'] );
+		$this->assertSame( 'committed', $st['state'] );
+		$this->assertFalse( $st['done'] );
+		$this->assertSame( 0, elb_journey( $uid )['badges'] ); // the badge itself still needs the check-ins
+	}
+
+	public function test_ready_nudge() {
+		$this->bank();
+		$uid = self::factory()->user->create();
+		$rec = $this->committed_record( 1, 0 );
+		elb_progress_put( $uid, array( 'trust' => $rec ) );
+		$this->assertTrue( elb_test_ready( $rec, 'trust', $uid ) );
+		$this->assertFalse( elb_test_ready( $rec, 'courage', $uid ) ); // no questions for courage
+		$this->assertSame( array( 'trust' ), array_keys( elb_remind_tests( $uid ) ) );
+		$this->assertStringContainsString( '#elba-test', elb_remind_tests( $uid )['trust']['url'] );
+		$this->assertStringContainsString( 'Test ready', elb_dashboard_html( $uid ) );
+		$this->assertFalse( elb_test_ready( $rec + array( 'testFail' => time() ), 'trust', $uid ) );
+		$this->assertFalse( elb_test_ready( $rec + array( 'tested' => time() ), 'trust', $uid ) );
+		update_option( 'elb_settings', array( 'tests_on' => false ) );
+		$this->assertFalse( elb_test_ready( $rec, 'trust', $uid ) );
 	}
 
 	public function test_start_sends_ten_questions_without_answers() {
@@ -152,15 +189,16 @@ class Test_ELB_Tests extends ELB_TestCase {
 		$this->assertSame( 10, $d['score'] );
 	}
 
-	public function test_undo_clears_the_test_too() {
+	public function test_undo_keeps_a_passed_test() {
 		$this->bank();
 		$uid = $this->earned_member();
 		$qs  = $this->req( 'POST', '/elb/v1/test/trust/start' )->get_data()['questions'];
 		$this->req( 'POST', '/elb/v1/test/trust/submit', array( 'answers' => $this->answer_all( $qs, 10 ) ) );
 		$this->req( 'POST', '/elb/v1/progress/trust/complete', array( 'undo' => 1 ) );
 		$st = elb_module_status( elb_progress_get( $uid )['trust'] );
-		$this->assertFalse( $st['tested'] );
-		$this->assertSame( 0, $st['level'] );
+		$this->assertTrue( $st['tested'] );
+		$this->assertFalse( $st['committed'] );
+		$this->assertSame( 1, $st['level'] );
 	}
 
 	public function test_import_is_admin_only_and_skips_duplicates() {
@@ -179,5 +217,11 @@ class Test_ELB_Tests extends ELB_TestCase {
 		$this->assertStringContainsString( '2 of 3 stars', elb_badge_svg( 2, 'Trust', 'done' ) );
 		$this->assertStringContainsString( '1 of 3 stars', elb_badge_svg( 2, 'Trust', 'committed', 1 ) );
 		$this->assertStringNotContainsString( 'stars', elb_badge_svg( 2, 'Trust', 'progress', 2 ) );
+		// Tested before earning: the ring and the right count.
+		$svg = elb_badge_svg( 2, 'Trust', 'committed', 1, 96, 2, true );
+		$this->assertStringContainsString( '2 of 3 stars', $svg );
+		$this->assertStringContainsString( 'test passed', $svg );
+		$this->assertStringContainsString( '1 of 3 stars', elb_badge_svg( 2, 'Trust', 'progress', 1, 96, 1, true ) );
+		$this->assertStringContainsString( 'earned and tested', elb_badge_svg( 2, 'Trust', 'done', 4, 96, 3, true ) );
 	}
 }
