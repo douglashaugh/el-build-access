@@ -60,3 +60,5 @@ tools/TideBuilder_Specs/ExampleSpec/
 docs/research/
 /vendor/
 .wp-env.override.json
+.phpunit.result.cache
+composer.lock
