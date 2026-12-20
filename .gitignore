@@ -58,3 +58,5 @@ tools/TideBuilder_Specs/ExampleSpec/
 # https://github.com/douglashaugh/Thinking-On-Energy-Research
 # Everything in this repository is served from the plugin folder on the public site, so research never ships here.
 docs/research/
+/vendor/
+.wp-env.override.json

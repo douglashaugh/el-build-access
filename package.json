@@ -1,0 +1,14 @@
+{
+	"name": "el-build-access-dev",
+	"private": true,
+	"description": "Development tooling only; not part of the plugin.",
+	"scripts": {
+		"env:start": "wp-env start",
+		"env:stop": "wp-env stop",
+		"test:php:setup": "wp-env run tests-cli --env-cwd=wp-content/plugins/el-build-access composer install --no-interaction",
+		"test:php": "wp-env run tests-cli --env-cwd=wp-content/plugins/el-build-access vendor/bin/phpunit"
+	},
+	"devDependencies": {
+		"@wordpress/env": "^10.0.0"
+	}
+}
