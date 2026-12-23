@@ -337,7 +337,7 @@ function elb_share_page_html( $card, $uid, $what ) {
 			. ( $card['date'] ? '<p class="sh-date">' . esc_html( $card['date'] ) . '</p>' : '' )
 			. $beh . '</div>';
 	}
-	$main .= '<div class="sh-cta"><p><b>The Build curriculum</b> turns the 17 Constants of engineering leadership into practice: reflect, commit, live it for four weeks, and earn a badge for each. Free to join.</p><a href="' . esc_url( $build ) . '">Start building &rarr;</a></div>';
+	$main .= '<div class="sh-cta"><p><b>The Build curriculum</b> turns the 17 Constants of engineering leadership into practice: reflect, commit, live it at your own pace, and earn a badge for each. Free to join.</p><a href="' . esc_url( $build ) . '">Start building &rarr;</a></div>';
 
 	ob_start();
 	?>

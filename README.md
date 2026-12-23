@@ -102,6 +102,10 @@ Release notes for the site's features, a What's New page, and a "New" badge.
 - The share panel shows a preview of the square graphic, and downloads either shape.
 - In the curriculum graphic, badges not yet earned are dimmed.
 
+## 0.9.4
+
+- Public badge pages said "live it for four weeks". They now say "live it at your own pace", matching how badges have worked since 0.5.0.
+
 ## 0.9.3
 
 - Dashboard: "Share your badges" opens its panel under the stats on the right, so it doesn't compete with the title and progress bar. On narrow screens it stacks below.

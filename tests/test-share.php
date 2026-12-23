@@ -50,6 +50,8 @@ class Test_ELB_Share extends ELB_TestCase {
 		$this->assertStringContainsString( 'earned the Trust badge', $html );
 		$this->assertStringNotContainsString( 'very private', $html );
 		$this->assertStringContainsString( 'noindex', $html );
+		$this->assertStringContainsString( 'live it at your own pace', $html ); // no fixed wait since 0.5.0
+		$this->assertStringNotContainsString( 'four weeks', $html );
 		$this->assertStringContainsString( 'isn\'t shared', elb_share_page_html( null, 0, 'trust' ) );
 	}
 
